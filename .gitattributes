@@ -1,0 +1,14 @@
+# Payload files must use LF endings, whatever the platform.
+#
+# The scoring harness requires each skills/*/SKILL.md to begin with YAML frontmatter
+# at byte zero, and it checks for the literal `---\n`. A CRLF checkout therefore
+# turns the fence into `---\r\n`, which YAML then reads as a second document
+# separator, so every skill fails to load. Force LF on checkout and in the archive.
+* text=auto eol=lf
+
+*.safetensors binary
+*.tgz binary
+*.zip binary
+*.png binary
+*.jpg binary
+*.pdf binary

@@ -1,0 +1,160 @@
+{
+  "schema_version": 1,
+  "task_id": "fastapi_15588",
+  "task_index": 2,
+  "repo": "fastapi/fastapi",
+  "gate_mode": "prompt_plus_trace_audit",
+  "hard_gate_runtime_interceptor_verified": false,
+  "phase": "REVIEW",
+  "complexity_score": 3,
+  "complexity_level": "medium",
+  "complexity_reasons": [
+    "no_explicit_target_file",
+    "public_or_configuration_contract",
+    "ambiguous_or_template_heavy_description"
+  ],
+  "target_files": [],
+  "target_symbols": [],
+  "behavior_contract": [],
+  "evidence": [],
+  "changed_files": [
+    "fastapi/sse.py",
+    "tests/test_sse_validation.py"
+  ],
+  "dirty_python_files": [
+    "fastapi/sse.py",
+    "tests/test_sse_validation.py"
+  ],
+  "compiled_python_files": [
+    "fastapi/sse.py",
+    "tests/test_sse_validation.py"
+  ],
+  "compile_status": "pending",
+  "compile_runs": [
+    {
+      "command": "python -m py_compile fastapi/sse.py",
+      "targets": [
+        "fastapi/sse.py"
+      ],
+      "ok": true,
+      "exit_code": 0
+    },
+    {
+      "command": "python -m py_compile tests/test_sse_validation.py",
+      "targets": [
+        "tests/test_sse_validation.py"
+      ],
+      "ok": true,
+      "exit_code": 0
+    }
+  ],
+  "test_status": "passed",
+  "test_runs": [
+    {
+      "command": "pytest tests/test_sse_validation.py",
+      "ok": false,
+      "exit_code": 1
+    },
+    {
+      "command": "pytest tests/test_sse_validation.py",
+      "ok": true,
+      "exit_code": 0
+    }
+  ],
+  "last_tool_signature": "submit_patch:{}",
+  "repeated_call_count": 0,
+  "repeated_calls": [],
+  "phase_transitions": [
+    {
+      "phase": "EXPLORE",
+      "reason": "task_started",
+      "tool": null
+    },
+    {
+      "phase": "EDIT",
+      "reason": "file_edit",
+      "tool": "edit_file"
+    },
+    {
+      "phase": "COMPILE",
+      "reason": "py_compile",
+      "tool": "run_command"
+    },
+    {
+      "phase": "EDIT",
+      "reason": "file_edit",
+      "tool": "write_file"
+    },
+    {
+      "phase": "COMPILE",
+      "reason": "py_compile",
+      "tool": "run_command"
+    },
+    {
+      "phase": "TEST",
+      "reason": "targeted_test",
+      "tool": "run_command"
+    },
+    {
+      "phase": "EDIT",
+      "reason": "file_edit",
+      "tool": "edit_file"
+    },
+    {
+      "phase": "TEST",
+      "reason": "targeted_test",
+      "tool": "run_command"
+    },
+    {
+      "phase": "REVIEW",
+      "reason": "diff_or_status_review",
+      "tool": "run_command"
+    }
+  ],
+  "review_evidence": true,
+  "no_test_reason": null,
+  "run_command_stage_violations": [
+    {
+      "phase": "TEST",
+      "kind": "explore",
+      "command": "grep -n \"_check_sse_field_no_newlines\" fastapi/sse.py"
+    },
+    {
+      "phase": "TEST",
+      "kind": "other",
+      "command": "rm tests/test_sse_validation.py"
+    }
+  ],
+  "gate_violations": [
+    "action_before_required_compile",
+    "action_before_required_compile",
+    "action_before_required_compile",
+    "action_before_required_compile",
+    "action_before_required_compile",
+    "action_before_required_compile",
+    "python_edit_requires_immediate_compile",
+    "run_command_out_of_phase",
+    "python_edit_requires_immediate_compile",
+    "action_before_required_compile",
+    "action_before_required_compile",
+    "run_command_out_of_phase",
+    "action_before_required_compile",
+    "action_before_required_compile",
+    "submit_before_python_compile"
+  ],
+  "submission_attempted": true,
+  "tool_calls_by_name": {
+    "read_file": 10,
+    "run_command": 8,
+    "edit_file": 6,
+    "write_file": 1,
+    "submit_patch": 1
+  },
+  "tool_calls_used": 26,
+  "remaining_tool_calls": 74,
+  "trace_path": "/kaggle/working/results/traces/trace_fastapi_15588.json",
+  "trace_steps": 32,
+  "trace_elapsed_seconds": 229.33467626571655,
+  "final_phase": "REVIEW",
+  "gate_status": "audit_failed"
+}

@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "task_id": "fastapi_14978",
+  "task_index": 10,
+  "repo": "fastapi/fastapi",
+  "gate_mode": "prompt_plus_trace_audit",
+  "hard_gate_runtime_interceptor_verified": false,
+  "phase": "REVIEW",
+  "complexity_score": 2,
+  "complexity_level": "medium",
+  "complexity_reasons": [
+    "no_explicit_target_file",
+    "public_or_configuration_contract"
+  ],
+  "target_files": [],
+  "target_symbols": [],
+  "behavior_contract": [],
+  "evidence": [],
+  "changed_files": [
+    "fastapi/params.py",
+    "fastapi/routing.py",
+    "test_strict_content_type.py"
+  ],
+  "dirty_python_files": [
+    "fastapi/params.py",
+    "fastapi/routing.py",
+    "test_strict_content_type.py"
+  ],
+  "compiled_python_files": [
+    "fastapi/params.py",
+    "fastapi/routing.py",
+    "test_strict_content_type.py"
+  ],
+  "compile_status": "passed",
+  "compile_runs": [
+    {
+      "command": "python -m py_compile fastapi/params.py",
+      "targets": [
+        "fastapi/params.py"
+      ],
+      "ok": true,
+      "exit_code": 0
+    },
+    {
+      "command": "python -m py_compile fastapi/routing.py",
+      "targets": [
+        "fastapi/routing.py"
+      ],
+      "ok": true,
+      "exit_code": 0
+    },
+    {
+      "command": "python -m py_compile test_strict_content_type.py",
+      "targets": [
+        "test_strict_content_type.py"
+      ],
+      "ok": true,
+      "exit_code": 0
+    }
+  ],
+  "test_status": "not_run",
+  "test_runs": [],
+  "last_tool_signature": "submit_patch:{}",
+  "repeated_call_count": 0,
+  "repeated_calls": [],
+  "phase_transitions": [
+    {
+      "phase": "EXPLORE",
+      "reason": "task_started",
+      "tool": null
+    },
+    {
+      "phase": "EDIT",
+      "reason": "file_edit",
+      "tool": "edit_file"
+    },
+    {
+      "phase": "COMPILE",
+      "reason": "py_compile",
+      "tool": "run_command"
+    },
+    {
+      "phase": "EDIT",
+      "reason": "file_edit",
+      "tool": "edit_file"
+    },
+    {
+      "phase": "COMPILE",
+      "reason": "py_compile",
+      "tool": "run_command"
+    },
+    {
+      "phase": "EDIT",
+      "reason": "file_edit",
+      "tool": "write_file"
+    },
+    {
+      "phase": "COMPILE",
+      "reason": "py_compile",
+      "tool": "run_command"
+    },
+    {
+      "phase": "REVIEW",
+      "reason": "submit_patch",
+      "tool": "submit_patch"
+    }
+  ],
+  "review_evidence": false,
+  "no_test_reason": null,
+  "run_command_stage_violations": [
+    {
+      "phase": "COMPILE",
+      "kind": "explore",
+      "command": "rg -n \"body_bytes = await request.body()\" fastapi/routing.py"
+    },
+    {
+      "phase": "COMPILE",
+      "kind": "other",
+      "command": "python test_strict_content_type.py"
+    },
+    {
+      "phase": "COMPILE",
+      "kind": "explore",
+      "command": "rg -n \"application/json\" fastapi/routing.py"
+    },
+    {
+      "phase": "COMPILE",
+      "kind": "explore",
+      "command": "rg -n \"class Body\" fastapi/params.py"
+    },
+    {
+      "phase": "COMPILE",
+      "kind": "explore",
+      "command": "rg -n \"class ModelField\" ."
+    },
+    {
+      "phase": "COMPILE",
+      "kind": "other",
+      "command": "rm test_strict_content_type.py"
+    }
+  ],
+  "gate_violations": [
+    "action_before_required_compile",
+    "action_before_required_compile",
+    "action_before_required_compile",
+    "run_command_out_of_phase",
+    "python_edit_requires_immediate_compile",
+    "python_edit_requires_immediate_compile",
+    "run_command_out_of_phase",
+    "run_command_out_of_phase",
+    "run_command_out_of_phase",
+    "run_command_out_of_phase",
+    "run_command_out_of_phase",
+    "submit_without_review_evidence"
+  ],
+  "submission_attempted": true,
+  "tool_calls_by_name": {
+    "run_command": 16,
+    "read_file": 16,
+    "edit_file": 3,
+    "write_file": 1,
+    "submit_patch": 1
+  },
+  "tool_calls_used": 37,
+  "remaining_tool_calls": 63,
+  "trace_path": "/kaggle/working/results/traces/trace_fastapi_14978.json",
+  "trace_steps": 43,
+  "trace_elapsed_seconds": 354.31707525253296,
+  "final_phase": "REVIEW",
+  "gate_status": "audit_failed"
+}

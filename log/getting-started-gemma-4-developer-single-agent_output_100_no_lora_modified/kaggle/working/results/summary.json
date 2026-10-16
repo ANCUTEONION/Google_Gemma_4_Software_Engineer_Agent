@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "producer": "notebook_evaluator",
+  "selected_task_count": 1,
+  "resolved_count": 0,
+  "resolution_rate": 0.0,
+  "non_empty_patch_count": 1,
+  "gate_audit_passed_count": 0,
+  "total_tool_calls": 28,
+  "total_elapsed_seconds": 462.7,
+  "configuration": {
+    "eval_config_path": "/kaggle/working/sample_submission/eval_config.yaml",
+    "sandbox": "subprocess",
+    "timeout_seconds": 60,
+    "max_tool_calls": 100,
+    "max_time_minutes": 8.0,
+    "max_turns": 100,
+    "selected_task_count": 1,
+    "phase2": "Evaluator.evaluate_task -> harness verification/test_patch",
+    "gate_mode": "prompt_plus_trace_audit",
+    "runtime_tool_interceptor_verified": false
+  },
+  "tasks": [
+    {
+      "task_id": "fastapi_15661",
+      "repo": "fastapi/fastapi",
+      "complexity_score": 3,
+      "complexity_level": "medium",
+      "complexity_reasons": [
+        "no_explicit_target_file",
+        "public_or_configuration_contract",
+        "ambiguous_or_template_heavy_description"
+      ],
+      "phase": "REVIEW",
+      "gate_status": "audit_failed",
+      "gate_violations": [
+        "action_before_required_compile",
+        "run_command_out_of_phase",
+        "action_before_required_compile",
+        "run_command_out_of_phase",
+        "action_before_required_compile",
+        "run_command_out_of_phase",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "run_command_out_of_phase",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "run_command_out_of_phase",
+        "action_before_required_compile",
+        "run_command_out_of_phase",
+        "action_before_required_compile",
+        "run_command_out_of_phase",
+        "action_before_required_compile",
+        "run_command_out_of_phase",
+        "action_before_required_compile",
+        "run_command_out_of_phase",
+        "action_before_required_compile",
+        "run_command_out_of_phase",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "submit_before_python_compile"
+      ],
+      "total_elapsed_seconds": 462.7,
+      "evaluator_duration_seconds": 462.5349064060001,
+      "cost_usd": 0.0,
+      "total_tokens": 282781,
+      "prompt_tokens": 271011,
+      "completion_tokens": 11770,
+      "patch_empty": false,
+      "timed_out": false,
+      "tool_calls": 28,
+      "tool_calls_from_trace": 30,
+      "max_repeated_call": 2,
+      "edit_calls": 2,
+      "compile_calls": 0,
+      "test_calls": 0,
+      "pytest_calls": 0,
+      "review_calls": 2,
+      "trace_steps": 34,
+      "phase2_requested": true,
+      "verification_started": true,
+      "verification_result": "failed",
+      "test_exit_code": 2,
+      "resolved": false,
+      "test_output_persisted": true,
+      "test_output_path": "/kaggle/working/results/test_outputs/fastapi_15661.log",
+      "state_ledger_path": "/kaggle/working/results/state_ledgers/fastapi_15661.json",
+      "error": null,
+      "results_dir": "/kaggle/working/results",
+      "captured_harness_artifacts": [
+        {
+          "path": "logs/fastapi_15661.log",
+          "bytes": 107935
+        },
+        {
+          "path": "state_ledgers/fastapi_15661.json",
+          "bytes": 4015
+        },
+        {
+          "path": "test_outputs/fastapi_15661.log",
+          "bytes": 1051
+        },
+        {
+          "path": "traces/trace_fastapi_15661.json",
+          "bytes": 135312
+        }
+      ]
+    }
+  ]
+}

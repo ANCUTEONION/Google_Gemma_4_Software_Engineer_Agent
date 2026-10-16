@@ -1,0 +1,87 @@
+{
+  "schema_version": 2,
+  "task_id": "fastapi_15280",
+  "task_index": 6,
+  "repo": "fastapi/fastapi",
+  "gate_mode": "prompt_plus_trace_audit",
+  "hard_gate_runtime_interceptor_verified": false,
+  "phase": "EXPLORE",
+  "complexity_score": 2,
+  "complexity_level": "medium",
+  "complexity_reasons": [
+    "no_explicit_target_file",
+    "public_or_configuration_contract"
+  ],
+  "target_files": [],
+  "target_symbols": [
+    "app.vibe"
+  ],
+  "behavior_contract": [],
+  "evidence": [],
+  "changed_files": [],
+  "dirty_python_files": [],
+  "compiled_python_files": [],
+  "compile_status": "not_required",
+  "compile_runs": [],
+  "test_status": "not_run",
+  "test_runs": [],
+  "last_tool_signature": "read_file:{\"end_line\": 4210, \"filepath\": \"fastapi/applications.py\", \"start_line\": 4180}",
+  "repeated_call_count": 0,
+  "repeated_calls": [],
+  "phase_transitions": [
+    {
+      "phase": "EXPLORE",
+      "reason": "task_started",
+      "tool": null
+    }
+  ],
+  "review_evidence": false,
+  "no_test_reason": null,
+  "run_command_stage_violations": [],
+  "gate_violations": [],
+  "submission_attempted": false,
+  "tool_calls_by_name": {
+    "load_skill": 1,
+    "read_file": 25,
+    "run_command": 17
+  },
+  "tool_calls_used": 43,
+  "all_tool_events": 43,
+  "failed_edit_calls": 0,
+  "audit_scope": "observed_tool_events_not_model_intent",
+  "remaining_tool_calls": 57,
+  "trace_path": "/kaggle/working/results/traces/trace_fastapi_15280.json",
+  "trace_steps": 48,
+  "trace_elapsed_seconds": 430.08335995674133,
+  "final_phase": "EXPLORE",
+  "gate_status": "passed",
+  "execution_status": "agent_activity",
+  "gate_status_reason": "Tool activity was observed and no post-run audit rule was violated.",
+  "behavior_diagnostics": {
+    "mode": "post_run_only",
+    "runtime_interception_enabled": false,
+    "budgeted_tool_calls": 43,
+    "all_tool_events": 43,
+    "successful_edit_calls": 0,
+    "failed_edit_calls": 0,
+    "first_source_edit_seconds": null,
+    "calls_before_first_source_edit": null,
+    "repeated_read_calls": 1,
+    "read_overlap_events": [
+      {
+        "step_id": 24,
+        "filepath": "fastapi/applications.py",
+        "start_line": 57,
+        "returned_lines": 144,
+        "known_fraction": 1.0
+      }
+    ],
+    "tool_calls_after_successful_submit": 0,
+    "submit_calls": 0,
+    "max_identical_call_count_without_edit": 2,
+    "no_progress_events": [],
+    "last_observed_remaining_time_at_first_source_edit": null,
+    "direct_python_checks": 0,
+    "shell_mutation_cache_resets": 2
+  }
+}

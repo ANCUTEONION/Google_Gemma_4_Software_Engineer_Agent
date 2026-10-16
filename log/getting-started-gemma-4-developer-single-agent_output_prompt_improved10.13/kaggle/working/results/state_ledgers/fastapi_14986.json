@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "task_id": "fastapi_14986",
+  "task_index": 9,
+  "repo": "fastapi/fastapi",
+  "gate_mode": "prompt_plus_trace_audit",
+  "hard_gate_runtime_interceptor_verified": false,
+  "phase": "EDIT",
+  "complexity_score": 2,
+  "complexity_level": "medium",
+  "complexity_reasons": [
+    "no_explicit_target_file",
+    "public_or_configuration_contract"
+  ],
+  "target_files": [],
+  "target_symbols": [],
+  "behavior_contract": [],
+  "evidence": [],
+  "changed_files": [
+    "fastapi/applications.py",
+    "fastapi/openapi/docs.py"
+  ],
+  "dirty_python_files": [
+    "fastapi/applications.py",
+    "fastapi/openapi/docs.py"
+  ],
+  "compiled_python_files": [],
+  "compile_status": "pending",
+  "compile_runs": [
+    {
+      "command": "python -m py_compile fastapi/openapi/docs.py",
+      "targets": [
+        "fastapi/openapi/docs.py"
+      ],
+      "ok": true,
+      "exit_code": 0
+    }
+  ],
+  "test_status": "not_run",
+  "test_runs": [],
+  "last_tool_signature": "edit_file:{\"filepath\": \"fastapi/openapi/docs.py\", \"new_string\": \"    html = f\\\\\\\"\\\\\\\"\\\\\\\"\\\\n    <!DOCTYPE html>\\\\n    <html>\\\\n    <head>\\\\n    <meta name=\\\\\\\"viewport\\\\\\\" content=\\\\\\\"width=device-width, initial-scale=1.0\\\\\\\">\\\\n    <link type=\\\\\\\"text/css\\\\\\\" rel=\\\\\\\"stylesheet\\\\\\\" href=\\\\\\\"{swagger_css_url}\\\\\\\">\\\\n    <link rel=\\\\\\\"shortcut icon\\\\\\\" href=\\\\\\\"{swagger_favicon_url}\\\\\\\">\\\\n    <title>{title}</title>\\\\n    </head>\\\\n    <body>\\\\n    <div id=\\\\\\\"swagger-ui\\\\\\\">\\\\n    </div>\\\\n    <",
+  "repeated_call_count": 0,
+  "repeated_calls": [],
+  "phase_transitions": [
+    {
+      "phase": "EXPLORE",
+      "reason": "task_started",
+      "tool": null
+    },
+    {
+      "phase": "EDIT",
+      "reason": "file_edit",
+      "tool": "edit_file"
+    },
+    {
+      "phase": "COMPILE",
+      "reason": "py_compile",
+      "tool": "run_command"
+    },
+    {
+      "phase": "EDIT",
+      "reason": "file_edit",
+      "tool": "edit_file"
+    }
+  ],
+  "review_evidence": false,
+  "no_test_reason": null,
+  "run_command_stage_violations": [
+    {
+      "phase": "EDIT",
+      "kind": "explore",
+      "command": "sed -n '155,165p' fastapi/openapi/docs.py | cat -A"
+    },
+    {
+      "phase": "EDIT",
+      "kind": "explore",
+      "command": "sed -n '155,165p' fastapi/openapi/docs.py | cat -A"
+    },
+    {
+      "phase": "EDIT",
+      "kind": "explore",
+      "command": "sed -n '151,175p' fastapi/openapi/docs.py | cat -A"
+    }
+  ],
+  "gate_violations": [
+    "action_before_required_compile",
+    "action_before_required_compile",
+    "python_edit_requires_immediate_compile",
+    "action_before_required_compile",
+    "python_edit_requires_immediate_compile",
+    "action_before_required_compile",
+    "action_before_required_compile",
+    "python_edit_requires_immediate_compile",
+    "action_before_required_compile",
+    "python_edit_requires_immediate_compile",
+    "action_before_required_compile",
+    "action_before_required_compile",
+    "run_command_out_of_phase",
+    "action_before_required_compile",
+    "python_edit_requires_immediate_compile",
+    "action_before_required_compile",
+    "run_command_out_of_phase",
+    "action_before_required_compile",
+    "python_edit_requires_immediate_compile",
+    "action_before_required_compile",
+    "compile_did_not_cover_all_dirty_python_files",
+    "action_before_required_compile",
+    "action_before_required_compile",
+    "python_edit_requires_immediate_compile",
+    "action_before_required_compile",
+    "python_edit_requires_immediate_compile",
+    "action_before_required_compile",
+    "run_command_out_of_phase",
+    "action_before_required_compile",
+    "action_before_required_compile",
+    "python_edit_requires_immediate_compile"
+  ],
+  "submission_attempted": false,
+  "tool_calls_by_name": {
+    "run_command": 10,
+    "read_file": 12,
+    "edit_file": 11
+  },
+  "tool_calls_used": 33,
+  "remaining_tool_calls": 67,
+  "trace_path": "/kaggle/working/results/traces/trace_fastapi_14986.json",
+  "trace_steps": 37,
+  "trace_elapsed_seconds": 458.9393844604492,
+  "final_phase": "EDIT",
+  "gate_status": "audit_failed"
+}

@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "task_id": "fastapi_15661",
+  "task_index": 1,
+  "repo": "fastapi/fastapi",
+  "gate_mode": "prompt_plus_trace_audit",
+  "hard_gate_runtime_interceptor_verified": false,
+  "phase": "REVIEW",
+  "complexity_score": 3,
+  "complexity_level": "medium",
+  "complexity_reasons": [
+    "no_explicit_target_file",
+    "public_or_configuration_contract",
+    "ambiguous_or_template_heavy_description"
+  ],
+  "target_files": [],
+  "target_symbols": [
+    "github.com"
+  ],
+  "behavior_contract": [],
+  "evidence": [],
+  "changed_files": [
+    "scripts/release.py",
+    "tests/test_release_script.py"
+  ],
+  "dirty_python_files": [
+    "scripts/release.py",
+    "tests/test_release_script.py"
+  ],
+  "compiled_python_files": [
+    "scripts/release.py"
+  ],
+  "compile_status": "pending",
+  "compile_runs": [
+    {
+      "command": "python -m py_compile scripts/release.py",
+      "targets": [
+        "scripts/release.py"
+      ],
+      "ok": true,
+      "exit_code": 0
+    }
+  ],
+  "test_status": "not_run",
+  "test_runs": [],
+  "last_tool_signature": "submit_patch:{}",
+  "repeated_call_count": 0,
+  "repeated_calls": [],
+  "phase_transitions": [
+    {
+      "phase": "EXPLORE",
+      "reason": "task_started",
+      "tool": null
+    },
+    {
+      "phase": "EDIT",
+      "reason": "file_edit",
+      "tool": "write_file"
+    },
+    {
+      "phase": "COMPILE",
+      "reason": "py_compile",
+      "tool": "run_command"
+    },
+    {
+      "phase": "EDIT",
+      "reason": "file_edit",
+      "tool": "write_file"
+    },
+    {
+      "phase": "REVIEW",
+      "reason": "submit_patch",
+      "tool": "submit_patch"
+    }
+  ],
+  "review_evidence": false,
+  "no_test_reason": null,
+  "run_command_stage_violations": [
+    {
+      "phase": "EXPLORE",
+      "kind": "other",
+      "command": "uv --version"
+    },
+    {
+      "phase": "EXPLORE",
+      "kind": "other",
+      "command": "ruff --version"
+    },
+    {
+      "phase": "EDIT",
+      "kind": "other",
+      "command": "python tests/test_release_script.py"
+    },
+    {
+      "phase": "EDIT",
+      "kind": "explore",
+      "command": "grep -E \"^## [0-9]+\\.[0-9]+\\.[0-9]+\" docs/en/docs/release-notes.md | head -n 5"
+    },
+    {
+      "phase": "EDIT",
+      "kind": "other",
+      "command": "rm tests/test_release_script.py"
+    }
+  ],
+  "gate_violations": [
+    "run_command_out_of_phase",
+    "run_command_out_of_phase",
+    "python_edit_requires_immediate_compile",
+    "action_before_required_compile",
+    "run_command_out_of_phase",
+    "action_before_required_compile",
+    "action_before_required_compile",
+    "run_command_out_of_phase",
+    "action_before_required_compile",
+    "run_command_out_of_phase",
+    "action_before_required_compile",
+    "submit_before_python_compile",
+    "submit_without_review_evidence"
+  ],
+  "submission_attempted": true,
+  "tool_calls_by_name": {
+    "run_command": 15,
+    "read_file": 22,
+    "write_file": 2,
+    "submit_patch": 1
+  },
+  "tool_calls_used": 40,
+  "remaining_tool_calls": 60,
+  "trace_path": "/kaggle/working/results/traces/trace_fastapi_15661.json",
+  "trace_steps": 47,
+  "trace_elapsed_seconds": 407.54344630241394,
+  "final_phase": "REVIEW",
+  "gate_status": "audit_failed"
+}

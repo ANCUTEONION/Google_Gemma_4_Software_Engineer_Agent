@@ -1,0 +1,567 @@
+{
+  "schema_version": 1,
+  "producer": "notebook_evaluator",
+  "selected_task_count": 3,
+  "resolved_count": 0,
+  "resolution_rate": 0.0,
+  "non_empty_patch_count": 2,
+  "gate_audit_passed_count": 0,
+  "audit_gate_passed_is_not_task_success": true,
+  "execution_status_counts": {
+    "agent_activity": 3
+  },
+  "task_outcome_counts": {
+    "not_evaluated": 1,
+    "failed": 2
+  },
+  "verification_result_counts": {
+    "not_started": 1,
+    "failed": 2
+  },
+  "not_evaluated_count": 1,
+  "total_tool_calls": 105,
+  "total_elapsed_seconds": 1506.6,
+  "configuration": {
+    "eval_config_path": "/kaggle/working/sample_submission/eval_config.yaml",
+    "sandbox": "subprocess",
+    "timeout_seconds": 60,
+    "max_tool_calls": 100,
+    "max_time_minutes": 8.0,
+    "max_turns": 100,
+    "selected_task_count": 3,
+    "phase2": "Evaluator.evaluate_task -> harness verification/test_patch",
+    "gate_mode": "prompt_plus_trace_audit",
+    "runtime_tool_interceptor_verified": false,
+    "behavior_policy_version": "submission-portable-skills-v2-merged-edit-verify",
+    "submission_runtime_enforcement": "official_budgets_only",
+    "loop_diagnostics": "post_run_only",
+    "system_prompt_sha256": "8e51f606ed00f16c8aa464d6cdbc5b029c6e9afbe4a5adf6be6c9c6122b76fff",
+    "task_success_definition": "resolved is boolean True AND verification_result is passed; gate_status only describes post-run audit compliance"
+  },
+  "tasks": [
+    {
+      "task_id": "fastapi_15661",
+      "repo": "fastapi/fastapi",
+      "complexity_score": 3,
+      "complexity_level": "medium",
+      "complexity_reasons": [
+        "no_explicit_target_file",
+        "public_or_configuration_contract",
+        "ambiguous_or_template_heavy_description"
+      ],
+      "phase": "EXPLORE",
+      "gate_status": "audit_failed",
+      "audit_gate_status": "audit_failed",
+      "gate_status_reason": "Observed tool activity violated one or more post-run audit rules.",
+      "execution_status": "agent_activity",
+      "task_outcome": "not_evaluated",
+      "task_success": false,
+      "task_success_reason": "resolved_was_not_boolean_true",
+      "gate_violations": [
+        "non_adjacent_repeated_tool_call",
+        "excessive_repeat_reads_of_same_file"
+      ],
+      "total_elapsed_seconds": 501.2,
+      "evaluator_duration_seconds": 501.19372737000015,
+      "cost_usd": 0.0,
+      "total_tokens": 396393,
+      "prompt_tokens": 385135,
+      "completion_tokens": 11258,
+      "patch_empty": true,
+      "timed_out": true,
+      "tool_calls": 35,
+      "tool_calls_from_trace": 37,
+      "max_repeated_call": 2,
+      "behavior_diagnostics": {
+        "mode": "post_run_only",
+        "runtime_interception_enabled": false,
+        "budgeted_tool_calls": 37,
+        "all_tool_events": 37,
+        "successful_edit_calls": 0,
+        "failed_edit_calls": 0,
+        "first_source_edit_seconds": null,
+        "calls_before_first_source_edit": null,
+        "repeated_read_calls": 0,
+        "read_overlap_events": [],
+        "tool_calls_after_successful_submit": 0,
+        "submit_calls": 0,
+        "max_identical_call_count_without_edit": 1,
+        "no_progress_events": [],
+        "last_observed_remaining_time_at_first_source_edit": null,
+        "direct_python_checks": 0,
+        "shell_mutation_cache_resets": 5,
+        "temp_script_runs": 0,
+        "read_calls_by_file": {
+          "scripts/add_latest_release_date.py": 3,
+          ".github/workflows/publish.yml": 2,
+          "scripts/docs.py": 3,
+          "pyproject.toml": 4,
+          ".github/workflows/latest-changes.yml": 2,
+          "README.md": 1,
+          ".pre-commit-config.yaml": 1,
+          "fastapi/__init__.py": 1,
+          "docs/en/docs/release-notes.md": 1
+        },
+        "max_reads_of_one_file": 4,
+        "non_adjacent_repeated_calls": 0,
+        "failed_tool_responses": 1,
+        "compaction_event_count": 4,
+        "compaction_dropped_tokens": 29851,
+        "peak_prompt_tokens": 15238,
+        "compaction_events": [
+          {
+            "step_id": 13,
+            "prompt_tokens_before": 14881,
+            "prompt_tokens_after": 7717,
+            "dropped_tokens": 7164
+          },
+          {
+            "step_id": 19,
+            "prompt_tokens_before": 15238,
+            "prompt_tokens_after": 6591,
+            "dropped_tokens": 8647
+          },
+          {
+            "step_id": 27,
+            "prompt_tokens_before": 14622,
+            "prompt_tokens_after": 9791,
+            "dropped_tokens": 4831
+          },
+          {
+            "step_id": 35,
+            "prompt_tokens_before": 14872,
+            "prompt_tokens_after": 5663,
+            "dropped_tokens": 9209
+          }
+        ]
+      },
+      "step0_search_observed": false,
+      "step0_search_command": null,
+      "step0_before_first_edit": null,
+      "compaction_event_count": 4,
+      "compaction_seconds": 0.0,
+      "non_adjacent_repeated_call_count": 8,
+      "repeated_read_files": [
+        "pyproject.toml"
+      ],
+      "failed_tool_responses": 1,
+      "recovery_seconds_after_failure": 0.0,
+      "edit_calls": 0,
+      "compile_calls": 0,
+      "test_calls": 0,
+      "pytest_calls": 0,
+      "review_calls": 0,
+      "trace_steps": 39,
+      "phase2_requested": true,
+      "verification_started": true,
+      "verification_result": "not_started",
+      "test_exit_code": -1,
+      "resolved": false,
+      "test_output_persisted": true,
+      "test_output_path": "/kaggle/working/results/test_outputs/fastapi_15661.log",
+      "state_ledger_path": "/kaggle/working/results/state_ledgers/fastapi_15661.json",
+      "error": "Agent exceeded session timeout (8.0 min)",
+      "evaluator_result_summary": {
+        "result_type": "TaskResult",
+        "status": "SUCCESS",
+        "resolved": false,
+        "test_exit_code": -1,
+        "tool_calls": 35,
+        "agent_patch_nonempty": false,
+        "agent_patch_chars": 0,
+        "error": "Agent exceeded session timeout (8.0 min)"
+      },
+      "results_dir": "/kaggle/working/results",
+      "captured_harness_artifacts": [
+        {
+          "path": "logs/fastapi_15661.log",
+          "bytes": 178144
+        },
+        {
+          "path": "state_ledgers/fastapi_15661.json",
+          "bytes": 12148
+        },
+        {
+          "path": "test_outputs/fastapi_15661.log",
+          "bytes": 0
+        },
+        {
+          "path": "traces/trace_fastapi_15661.json",
+          "bytes": 210854
+        }
+      ]
+    },
+    {
+      "task_id": "fastapi_15588",
+      "repo": "fastapi/fastapi",
+      "complexity_score": 3,
+      "complexity_level": "medium",
+      "complexity_reasons": [
+        "no_explicit_target_file",
+        "public_or_configuration_contract",
+        "ambiguous_or_template_heavy_description"
+      ],
+      "phase": "TEST",
+      "gate_status": "audit_failed",
+      "audit_gate_status": "audit_failed",
+      "gate_status_reason": "Observed tool activity violated one or more post-run audit rules.",
+      "execution_status": "agent_activity",
+      "task_outcome": "failed",
+      "task_success": false,
+      "task_success_reason": "resolved_was_not_boolean_true",
+      "gate_violations": [
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "repeated_tool_call",
+        "repeated_failed_edit_payload",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "non_adjacent_repeated_tool_call",
+        "excessive_repeat_reads_of_same_file"
+      ],
+      "total_elapsed_seconds": 499.2,
+      "evaluator_duration_seconds": 499.0407222619999,
+      "cost_usd": 0.0,
+      "total_tokens": 423679,
+      "prompt_tokens": 412802,
+      "completion_tokens": 10877,
+      "patch_empty": false,
+      "timed_out": true,
+      "tool_calls": 37,
+      "tool_calls_from_trace": 39,
+      "max_repeated_call": 3,
+      "behavior_diagnostics": {
+        "mode": "post_run_only",
+        "runtime_interception_enabled": false,
+        "budgeted_tool_calls": 39,
+        "all_tool_events": 39,
+        "successful_edit_calls": 5,
+        "failed_edit_calls": 5,
+        "first_source_edit_seconds": 224.58824849128723,
+        "calls_before_first_source_edit": 17,
+        "repeated_read_calls": 4,
+        "read_overlap_events": [
+          {
+            "step_id": 15,
+            "filepath": "fastapi/sse.py",
+            "start_line": 1,
+            "returned_lines": 150,
+            "known_fraction": 1.0
+          },
+          {
+            "step_id": 17,
+            "filepath": "tests/test_sse.py",
+            "start_line": 1,
+            "returned_lines": 149,
+            "known_fraction": 1.0
+          },
+          {
+            "step_id": 21,
+            "filepath": "fastapi/sse.py",
+            "start_line": 30,
+            "returned_lines": 71,
+            "known_fraction": 1.0
+          },
+          {
+            "step_id": 40,
+            "filepath": "tests/test_sse.py",
+            "start_line": 1,
+            "returned_lines": 149,
+            "known_fraction": 1.0
+          }
+        ],
+        "tool_calls_after_successful_submit": 0,
+        "submit_calls": 0,
+        "max_identical_call_count_without_edit": 2,
+        "no_progress_events": [],
+        "last_observed_remaining_time_at_first_source_edit": null,
+        "direct_python_checks": 0,
+        "shell_mutation_cache_resets": 4,
+        "temp_script_runs": 0,
+        "read_calls_by_file": {
+          "fastapi/sse.py": 8,
+          "tests/test_sse.py": 8,
+          "fastapi/routing.py": 2
+        },
+        "max_reads_of_one_file": 8,
+        "non_adjacent_repeated_calls": 0,
+        "failed_tool_responses": 7,
+        "compaction_event_count": 4,
+        "compaction_dropped_tokens": 30418,
+        "peak_prompt_tokens": 15958,
+        "compaction_events": [
+          {
+            "step_id": 14,
+            "prompt_tokens_before": 14508,
+            "prompt_tokens_after": 5139,
+            "dropped_tokens": 9369
+          },
+          {
+            "step_id": 22,
+            "prompt_tokens_before": 14365,
+            "prompt_tokens_after": 9651,
+            "dropped_tokens": 4714
+          },
+          {
+            "step_id": 33,
+            "prompt_tokens_before": 14470,
+            "prompt_tokens_after": 6261,
+            "dropped_tokens": 8209
+          },
+          {
+            "step_id": 43,
+            "prompt_tokens_before": 15958,
+            "prompt_tokens_after": 7832,
+            "dropped_tokens": 8126
+          }
+        ]
+      },
+      "step0_search_observed": true,
+      "step0_search_command": "grep -rl \"sse\" tests/",
+      "step0_before_first_edit": true,
+      "compaction_event_count": 4,
+      "compaction_seconds": 0.0,
+      "non_adjacent_repeated_call_count": 3,
+      "repeated_read_files": [
+        "fastapi/sse.py",
+        "tests/test_sse.py"
+      ],
+      "failed_tool_responses": 7,
+      "recovery_seconds_after_failure": 207.4,
+      "edit_calls": 10,
+      "compile_calls": 1,
+      "test_calls": 3,
+      "pytest_calls": 3,
+      "review_calls": 0,
+      "trace_steps": 43,
+      "phase2_requested": true,
+      "verification_started": true,
+      "verification_result": "failed",
+      "test_exit_code": 1,
+      "resolved": false,
+      "test_output_persisted": true,
+      "test_output_path": "/kaggle/working/results/test_outputs/fastapi_15588.log",
+      "state_ledger_path": "/kaggle/working/results/state_ledgers/fastapi_15588.json",
+      "error": "Agent exceeded session timeout (8.0 min)",
+      "evaluator_result_summary": {
+        "result_type": "TaskResult",
+        "status": "SUCCESS",
+        "resolved": false,
+        "test_exit_code": 1,
+        "tool_calls": 37,
+        "agent_patch_nonempty": true,
+        "agent_patch_chars": 1333,
+        "error": "Agent exceeded session timeout (8.0 min)"
+      },
+      "results_dir": "/kaggle/working/results",
+      "captured_harness_artifacts": [
+        {
+          "path": "logs/fastapi_15588.log",
+          "bytes": 168584
+        },
+        {
+          "path": "state_ledgers/fastapi_15588.json",
+          "bytes": 21958
+        },
+        {
+          "path": "task_results.jsonl",
+          "bytes": 3842
+        },
+        {
+          "path": "test_outputs/fastapi_15588.log",
+          "bytes": 12346
+        },
+        {
+          "path": "traces/trace_fastapi_15588.json",
+          "bytes": 204087
+        }
+      ]
+    },
+    {
+      "task_id": "fastapi_15589",
+      "repo": "fastapi/fastapi",
+      "complexity_score": 4,
+      "complexity_level": "complex",
+      "complexity_reasons": [
+        "no_explicit_target_file",
+        "public_or_configuration_contract",
+        "precise_behavior_contract",
+        "ambiguous_or_template_heavy_description"
+      ],
+      "phase": "EDIT",
+      "gate_status": "audit_failed",
+      "audit_gate_status": "audit_failed",
+      "gate_status_reason": "Observed tool activity violated one or more post-run audit rules.",
+      "execution_status": "agent_activity",
+      "task_outcome": "failed",
+      "task_success": false,
+      "task_success_reason": "resolved_was_not_boolean_true",
+      "gate_violations": [
+        "edit_before_python_edit_verify_skill",
+        "edit_before_python_edit_verify_skill",
+        "action_before_required_compile",
+        "edit_before_python_edit_verify_skill",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "missing_step0_tests_search",
+        "missing_python_edit_verify_skill",
+        "non_adjacent_repeated_tool_call",
+        "excessive_repeat_reads_of_same_file"
+      ],
+      "total_elapsed_seconds": 506.2,
+      "evaluator_duration_seconds": 506.1038286219998,
+      "cost_usd": 0.0,
+      "total_tokens": 342637,
+      "prompt_tokens": 329971,
+      "completion_tokens": 12666,
+      "patch_empty": false,
+      "timed_out": true,
+      "tool_calls": 33,
+      "tool_calls_from_trace": 34,
+      "max_repeated_call": 3,
+      "behavior_diagnostics": {
+        "mode": "post_run_only",
+        "runtime_interception_enabled": false,
+        "budgeted_tool_calls": 34,
+        "all_tool_events": 34,
+        "successful_edit_calls": 3,
+        "failed_edit_calls": 0,
+        "first_source_edit_seconds": null,
+        "calls_before_first_source_edit": null,
+        "repeated_read_calls": 1,
+        "read_overlap_events": [
+          {
+            "step_id": 38,
+            "filepath": "fastapi/params.py",
+            "start_line": 303,
+            "returned_lines": 18,
+            "known_fraction": 1.0
+          }
+        ],
+        "tool_calls_after_successful_submit": 0,
+        "submit_calls": 0,
+        "max_identical_call_count_without_edit": 2,
+        "no_progress_events": [],
+        "last_observed_remaining_time_at_first_source_edit": null,
+        "direct_python_checks": 3,
+        "shell_mutation_cache_resets": 3,
+        "temp_script_runs": 3,
+        "read_calls_by_file": {
+          "fastapi/params.py": 8,
+          "fastapi/dependencies/utils.py": 10
+        },
+        "max_reads_of_one_file": 10,
+        "non_adjacent_repeated_calls": 1,
+        "failed_tool_responses": 3,
+        "compaction_event_count": 3,
+        "compaction_dropped_tokens": 25778,
+        "peak_prompt_tokens": 16887,
+        "compaction_events": [
+          {
+            "step_id": 13,
+            "prompt_tokens_before": 14505,
+            "prompt_tokens_after": 5190,
+            "dropped_tokens": 9315
+          },
+          {
+            "step_id": 24,
+            "prompt_tokens_before": 16887,
+            "prompt_tokens_after": 10308,
+            "dropped_tokens": 6579
+          },
+          {
+            "step_id": 32,
+            "prompt_tokens_before": 14586,
+            "prompt_tokens_after": 4702,
+            "dropped_tokens": 9884
+          }
+        ]
+      },
+      "step0_search_observed": false,
+      "step0_search_command": null,
+      "step0_before_first_edit": null,
+      "compaction_event_count": 3,
+      "compaction_seconds": 0.0,
+      "non_adjacent_repeated_call_count": 2,
+      "repeated_read_files": [
+        "fastapi/dependencies/utils.py",
+        "fastapi/params.py"
+      ],
+      "failed_tool_responses": 3,
+      "recovery_seconds_after_failure": 31.9,
+      "edit_calls": 3,
+      "compile_calls": 0,
+      "test_calls": 0,
+      "pytest_calls": 0,
+      "review_calls": 0,
+      "trace_steps": 38,
+      "phase2_requested": true,
+      "verification_started": true,
+      "verification_result": "failed",
+      "test_exit_code": 1,
+      "resolved": false,
+      "test_output_persisted": true,
+      "test_output_path": "/kaggle/working/results/test_outputs/fastapi_15589.log",
+      "state_ledger_path": "/kaggle/working/results/state_ledgers/fastapi_15589.json",
+      "error": "Agent exceeded session timeout (8.0 min)",
+      "evaluator_result_summary": {
+        "result_type": "TaskResult",
+        "status": "SUCCESS",
+        "resolved": false,
+        "test_exit_code": 1,
+        "tool_calls": 33,
+        "agent_patch_nonempty": true,
+        "agent_patch_chars": 1405,
+        "error": "Agent exceeded session timeout (8.0 min)"
+      },
+      "results_dir": "/kaggle/working/results",
+      "captured_harness_artifacts": [
+        {
+          "path": "logs/fastapi_15589.log",
+          "bytes": 140061
+        },
+        {
+          "path": "state_ledgers/fastapi_15589.json",
+          "bytes": 16345
+        },
+        {
+          "path": "task_results.jsonl",
+          "bytes": 8515
+        },
+        {
+          "path": "test_outputs/fastapi_15589.log",
+          "bytes": 2016
+        },
+        {
+          "path": "traces/trace_fastapi_15589.json",
+          "bytes": 170518
+        }
+      ]
+    }
+  ]
+}

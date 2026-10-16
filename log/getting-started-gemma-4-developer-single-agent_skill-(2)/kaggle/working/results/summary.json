@@ -1,0 +1,404 @@
+{
+  "schema_version": 1,
+  "producer": "notebook_evaluator",
+  "selected_task_count": 3,
+  "resolved_count": 0,
+  "resolution_rate": 0.0,
+  "non_empty_patch_count": 3,
+  "gate_audit_passed_count": 0,
+  "audit_gate_passed_is_not_task_success": true,
+  "execution_status_counts": {
+    "agent_activity": 3
+  },
+  "task_outcome_counts": {
+    "failed": 3
+  },
+  "verification_result_counts": {
+    "failed": 3
+  },
+  "not_evaluated_count": 0,
+  "total_tool_calls": 94,
+  "total_elapsed_seconds": 1192.5,
+  "configuration": {
+    "eval_config_path": "/kaggle/working/sample_submission/eval_config.yaml",
+    "sandbox": "subprocess",
+    "timeout_seconds": 60,
+    "max_tool_calls": 100,
+    "max_time_minutes": 8.0,
+    "max_turns": 100,
+    "selected_task_count": 3,
+    "phase2": "Evaluator.evaluate_task -> harness verification/test_patch",
+    "gate_mode": "prompt_plus_trace_audit",
+    "runtime_tool_interceptor_verified": false,
+    "behavior_policy_version": "submission-portable-skills-v2-merged-edit-verify",
+    "submission_runtime_enforcement": "official_budgets_only",
+    "loop_diagnostics": "post_run_only",
+    "system_prompt_sha256": "f637f5cbd96963ccc3e941f1325675122492a6216391dc057a1eb0282ec20dff",
+    "task_success_definition": "resolved is boolean True AND verification_result is passed; gate_status only describes post-run audit compliance"
+  },
+  "tasks": [
+    {
+      "task_id": "fastapi_15661",
+      "repo": "fastapi/fastapi",
+      "complexity_score": 3,
+      "complexity_level": "medium",
+      "complexity_reasons": [
+        "no_explicit_target_file",
+        "public_or_configuration_contract",
+        "ambiguous_or_template_heavy_description"
+      ],
+      "phase": "EDIT",
+      "gate_status": "audit_failed",
+      "audit_gate_status": "audit_failed",
+      "gate_status_reason": "Observed tool activity violated one or more post-run audit rules.",
+      "execution_status": "agent_activity",
+      "task_outcome": "failed",
+      "task_success": false,
+      "task_success_reason": "resolved_was_not_boolean_true",
+      "gate_violations": [
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile"
+      ],
+      "total_elapsed_seconds": 488.8,
+      "evaluator_duration_seconds": 488.6789275240001,
+      "cost_usd": 0.0,
+      "total_tokens": 436895,
+      "prompt_tokens": 424245,
+      "completion_tokens": 12650,
+      "patch_empty": false,
+      "timed_out": true,
+      "tool_calls": 37,
+      "tool_calls_from_trace": 39,
+      "max_repeated_call": 2,
+      "behavior_diagnostics": {
+        "mode": "post_run_only",
+        "runtime_interception_enabled": false,
+        "budgeted_tool_calls": 39,
+        "all_tool_events": 39,
+        "successful_edit_calls": 7,
+        "failed_edit_calls": 0,
+        "first_source_edit_seconds": 448.081582069397,
+        "calls_before_first_source_edit": 30,
+        "repeated_read_calls": 3,
+        "read_overlap_events": [
+          {
+            "step_id": 26,
+            "filepath": "scripts/people.py",
+            "start_line": 400,
+            "returned_lines": 84,
+            "known_fraction": 1.0
+          },
+          {
+            "step_id": 28,
+            "filepath": "scripts/sponsors.py",
+            "start_line": 1,
+            "returned_lines": 150,
+            "known_fraction": 1.0
+          },
+          {
+            "step_id": 31,
+            "filepath": "scripts/people.py",
+            "start_line": 1,
+            "returned_lines": 19,
+            "known_fraction": 1.0
+          }
+        ],
+        "tool_calls_after_successful_submit": 0,
+        "submit_calls": 0,
+        "max_identical_call_count_without_edit": 2,
+        "no_progress_events": [],
+        "last_observed_remaining_time_at_first_source_edit": null,
+        "direct_python_checks": 0,
+        "shell_mutation_cache_resets": 5
+      },
+      "edit_calls": 7,
+      "compile_calls": 2,
+      "test_calls": 0,
+      "pytest_calls": 0,
+      "review_calls": 0,
+      "trace_steps": 43,
+      "phase2_requested": true,
+      "verification_started": true,
+      "verification_result": "failed",
+      "test_exit_code": 2,
+      "resolved": false,
+      "test_output_persisted": true,
+      "test_output_path": "/kaggle/working/results/test_outputs/fastapi_15661.log",
+      "state_ledger_path": "/kaggle/working/results/state_ledgers/fastapi_15661.json",
+      "error": "Agent exceeded session timeout (8.0 min)",
+      "evaluator_result_summary": {
+        "result_type": "TaskResult",
+        "status": "SUCCESS",
+        "resolved": false,
+        "test_exit_code": 2,
+        "tool_calls": 37,
+        "agent_patch_nonempty": true,
+        "agent_patch_chars": 2506,
+        "error": "Agent exceeded session timeout (8.0 min)"
+      },
+      "results_dir": "/kaggle/working/results",
+      "captured_harness_artifacts": [
+        {
+          "path": "logs/fastapi_15661.log",
+          "bytes": 169774
+        },
+        {
+          "path": "state_ledgers/fastapi_15661.json",
+          "bytes": 4640
+        },
+        {
+          "path": "test_outputs/fastapi_15661.log",
+          "bytes": 1051
+        },
+        {
+          "path": "traces/trace_fastapi_15661.json",
+          "bytes": 204720
+        }
+      ]
+    },
+    {
+      "task_id": "fastapi_15588",
+      "repo": "fastapi/fastapi",
+      "complexity_score": 3,
+      "complexity_level": "medium",
+      "complexity_reasons": [
+        "no_explicit_target_file",
+        "public_or_configuration_contract",
+        "ambiguous_or_template_heavy_description"
+      ],
+      "phase": "REVIEW",
+      "gate_status": "audit_failed",
+      "audit_gate_status": "audit_failed",
+      "gate_status_reason": "Observed tool activity violated one or more post-run audit rules.",
+      "execution_status": "agent_activity",
+      "task_outcome": "failed",
+      "task_success": false,
+      "task_success_reason": "resolved_was_not_boolean_true",
+      "gate_violations": [
+        "run_command_out_of_phase",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "submit_before_python_compile",
+        "submit_without_review_evidence"
+      ],
+      "total_elapsed_seconds": 215.6,
+      "evaluator_duration_seconds": 215.45539953000002,
+      "cost_usd": 0.0,
+      "total_tokens": 171928,
+      "prompt_tokens": 165908,
+      "completion_tokens": 6020,
+      "patch_empty": false,
+      "timed_out": false,
+      "tool_calls": 14,
+      "tool_calls_from_trace": 18,
+      "max_repeated_call": 2,
+      "behavior_diagnostics": {
+        "mode": "post_run_only",
+        "runtime_interception_enabled": false,
+        "budgeted_tool_calls": 17,
+        "all_tool_events": 18,
+        "successful_edit_calls": 5,
+        "failed_edit_calls": 1,
+        "first_source_edit_seconds": 132.74744820594788,
+        "calls_before_first_source_edit": 6,
+        "repeated_read_calls": 0,
+        "read_overlap_events": [],
+        "tool_calls_after_successful_submit": 0,
+        "submit_calls": 1,
+        "max_identical_call_count_without_edit": 1,
+        "no_progress_events": [],
+        "last_observed_remaining_time_at_first_source_edit": null,
+        "direct_python_checks": 0,
+        "shell_mutation_cache_resets": 5
+      },
+      "edit_calls": 6,
+      "compile_calls": 2,
+      "test_calls": 2,
+      "pytest_calls": 2,
+      "review_calls": 0,
+      "trace_steps": 20,
+      "phase2_requested": true,
+      "verification_started": true,
+      "verification_result": "failed",
+      "test_exit_code": 1,
+      "resolved": false,
+      "test_output_persisted": true,
+      "test_output_path": "/kaggle/working/results/test_outputs/fastapi_15588.log",
+      "state_ledger_path": "/kaggle/working/results/state_ledgers/fastapi_15588.json",
+      "error": null,
+      "evaluator_result_summary": {
+        "result_type": "TaskResult",
+        "status": "SUCCESS",
+        "resolved": false,
+        "test_exit_code": 1,
+        "tool_calls": 14,
+        "agent_patch_nonempty": true,
+        "agent_patch_chars": 1162,
+        "error": null
+      },
+      "results_dir": "/kaggle/working/results",
+      "captured_harness_artifacts": [
+        {
+          "path": "logs/fastapi_15588.log",
+          "bytes": 67974
+        },
+        {
+          "path": "state_ledgers/fastapi_15588.json",
+          "bytes": 4748
+        },
+        {
+          "path": "task_results.jsonl",
+          "bytes": 3011
+        },
+        {
+          "path": "test_outputs/fastapi_15588.log",
+          "bytes": 12346
+        },
+        {
+          "path": "traces/trace_fastapi_15588.json",
+          "bytes": 84488
+        }
+      ]
+    },
+    {
+      "task_id": "fastapi_15589",
+      "repo": "fastapi/fastapi",
+      "complexity_score": 4,
+      "complexity_level": "complex",
+      "complexity_reasons": [
+        "no_explicit_target_file",
+        "public_or_configuration_contract",
+        "precise_behavior_contract",
+        "ambiguous_or_template_heavy_description"
+      ],
+      "phase": "EDIT",
+      "gate_status": "audit_failed",
+      "audit_gate_status": "audit_failed",
+      "gate_status_reason": "Observed tool activity violated one or more post-run audit rules.",
+      "execution_status": "agent_activity",
+      "task_outcome": "failed",
+      "task_success": false,
+      "task_success_reason": "resolved_was_not_boolean_true",
+      "gate_violations": [
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "action_before_required_compile",
+        "run_command_out_of_phase",
+        "action_before_required_compile"
+      ],
+      "total_elapsed_seconds": 488.1,
+      "evaluator_duration_seconds": 488.0209802249999,
+      "cost_usd": 0.0,
+      "total_tokens": 474859,
+      "prompt_tokens": 462687,
+      "completion_tokens": 12172,
+      "patch_empty": false,
+      "timed_out": true,
+      "tool_calls": 43,
+      "tool_calls_from_trace": 45,
+      "max_repeated_call": 2,
+      "behavior_diagnostics": {
+        "mode": "post_run_only",
+        "runtime_interception_enabled": false,
+        "budgeted_tool_calls": 45,
+        "all_tool_events": 45,
+        "successful_edit_calls": 7,
+        "failed_edit_calls": 0,
+        "first_source_edit_seconds": null,
+        "calls_before_first_source_edit": null,
+        "repeated_read_calls": 0,
+        "read_overlap_events": [],
+        "tool_calls_after_successful_submit": 0,
+        "submit_calls": 0,
+        "max_identical_call_count_without_edit": 1,
+        "no_progress_events": [],
+        "last_observed_remaining_time_at_first_source_edit": null,
+        "direct_python_checks": 3,
+        "shell_mutation_cache_resets": 7
+      },
+      "edit_calls": 7,
+      "compile_calls": 0,
+      "test_calls": 6,
+      "pytest_calls": 3,
+      "review_calls": 0,
+      "trace_steps": 47,
+      "phase2_requested": true,
+      "verification_started": true,
+      "verification_result": "failed",
+      "test_exit_code": 1,
+      "resolved": false,
+      "test_output_persisted": true,
+      "test_output_path": "/kaggle/working/results/test_outputs/fastapi_15589.log",
+      "state_ledger_path": "/kaggle/working/results/state_ledgers/fastapi_15589.json",
+      "error": "Agent exceeded session timeout (8.0 min)",
+      "evaluator_result_summary": {
+        "result_type": "TaskResult",
+        "status": "SUCCESS",
+        "resolved": false,
+        "test_exit_code": 1,
+        "tool_calls": 43,
+        "agent_patch_nonempty": true,
+        "agent_patch_chars": 1933,
+        "error": "Agent exceeded session timeout (8.0 min)"
+      },
+      "results_dir": "/kaggle/working/results",
+      "captured_harness_artifacts": [
+        {
+          "path": "logs/fastapi_15589.log",
+          "bytes": 165149
+        },
+        {
+          "path": "state_ledgers/fastapi_15589.json",
+          "bytes": 6201
+        },
+        {
+          "path": "task_results.jsonl",
+          "bytes": 5819
+        },
+        {
+          "path": "test_outputs/fastapi_15589.log",
+          "bytes": 2016
+        },
+        {
+          "path": "traces/trace_fastapi_15589.json",
+          "bytes": 204609
+        }
+      ]
+    }
+  ]
+}

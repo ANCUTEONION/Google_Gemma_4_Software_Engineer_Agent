@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "task_id": "fastapi_15280",
+  "task_index": 6,
+  "repo": "fastapi/fastapi",
+  "gate_mode": "prompt_plus_trace_audit",
+  "hard_gate_runtime_interceptor_verified": false,
+  "phase": "EXPLORE",
+  "complexity_score": 2,
+  "complexity_level": "medium",
+  "complexity_reasons": [
+    "no_explicit_target_file",
+    "public_or_configuration_contract"
+  ],
+  "target_files": [],
+  "target_symbols": [
+    "app.vibe"
+  ],
+  "behavior_contract": [],
+  "evidence": [],
+  "changed_files": [],
+  "dirty_python_files": [],
+  "compiled_python_files": [],
+  "compile_status": "not_required",
+  "compile_runs": [],
+  "test_status": "not_run",
+  "test_runs": [],
+  "last_tool_signature": "read_file:{\"end_line\": 4250, \"filepath\": \"fastapi/applications.py\", \"start_line\": 4151}",
+  "repeated_call_count": 0,
+  "repeated_calls": [],
+  "phase_transitions": [
+    {
+      "phase": "EXPLORE",
+      "reason": "task_started",
+      "tool": null
+    }
+  ],
+  "review_evidence": false,
+  "no_test_reason": null,
+  "run_command_stage_violations": [],
+  "gate_violations": [],
+  "submission_attempted": false,
+  "tool_calls_by_name": {
+    "run_command": 12,
+    "read_file": 29
+  },
+  "tool_calls_used": 41,
+  "remaining_tool_calls": 59,
+  "trace_path": "/kaggle/working/results/traces/trace_fastapi_15280.json",
+  "trace_steps": 49,
+  "trace_elapsed_seconds": 464.86824560165405,
+  "final_phase": "EXPLORE",
+  "gate_status": "passed"
+}
