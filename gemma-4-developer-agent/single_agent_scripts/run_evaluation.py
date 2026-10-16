@@ -7,6 +7,7 @@ import dataclasses
 import json
 import logging
 import re
+import shlex
 import shutil
 import sys
 import time
@@ -171,6 +172,10 @@ def _new_state_ledger(task, task_index, complexity):
         'behavior_contract': [],
         'evidence': [],
         'changed_files': [],
+        'protected_paths_touched': [],
+        'scratch_files_created': [],
+        'scratch_files_deleted': [],
+        'scratch_files_remaining': [],
         'dirty_python_files': [],
         'compiled_python_files': [],
         'compile_status': 'not_required',
@@ -187,12 +192,20 @@ def _new_state_ledger(task, task_index, complexity):
         'step0_executed': False,
         'step0_scope': 'none',
         'step0_match_count': None,
+        'step0_match_count_estimated': None,
+        'step0_output_truncated': False,
+        'step0_match_paths': [],
+        'step0_relevance': 'unknown',
+        'step0_match_too_broad': False,  # Latest reliable search; diagnostic only.
+        'visible_test_paths_observed': [],
         'step0_valid': False,
         'step0_tests_search_ran': False,
         'step0_tests_search_empty': False,
         'step0_repo_wide_ran': False,
-        'step0_fallback_justified': None,
+        'step0_fallback_justified': False,
         'baseline_test_run_seen': False,
+        'baseline_test_run_before_edit': False,
+        'post_edit_baseline_test_run_seen': False,
         'read_calls_by_file': {},
         'repeated_read_files': [],
         'signature_totals': {},
@@ -210,11 +223,23 @@ def _new_state_ledger(task, task_index, complexity):
             {'phase': 'EXPLORE', 'reason': 'task_started', 'tool': None}
         ],
         'review_evidence': False,
+        'skill_loads': [],
         'no_test_reason': None,
         'run_command_stage_violations': [],
         'gate_violations': [],
         'submission_attempted': False,
+        'all_tool_events': 0,
+        'second_tool_name': None,
+        'second_tool_is_step0_search': None,
+        'third_tool_name': None,
+        'third_tool_is_python_edit_verify': None,
+        'bootstrap_violations': [],
+        'compile_order_violations': [],
+        'compile_order_violation_repeat_count': 0,
+        'gate_violation_counts': {},
         'tool_calls_by_name': {},
+        'failed_edit_calls': 0,
+        'repeated_failed_edit_payloads': [],
         'tool_calls_used': 0,
         'remaining_tool_calls': None,
         'trace_path': None,
@@ -229,7 +254,7 @@ def _transition(ledger, phase, reason, tool=None):
     if phase not in PHASES or ledger['phase'] == phase:
         return False
     allowed_next = {
-        'EXPLORE': {'EDIT', 'REVIEW'},
+        'EXPLORE': {'EDIT', 'COMPILE', 'TEST', 'REVIEW'},
         'EDIT': {'COMPILE', 'TEST', 'REVIEW'},
         'COMPILE': {'EDIT', 'TEST', 'REVIEW'},
         'TEST': {'EDIT', 'REVIEW'},
@@ -326,6 +351,143 @@ def _is_temp_python_script(command):
     return bool(re.match(r'^(?:test_|repro)', Path(script).name))
 
 
+def _normalize_workspace_path(filepath):
+    return str(filepath or '').replace('\\', '/').removeprefix('/workspace/').removeprefix('./')
+
+
+def _is_protected_path(filepath):
+    """Paths the scoring harness resets; edits there are discarded."""
+    normalized = str(filepath or '').replace('\\', '/').lstrip('./')
+    path = Path(normalized)
+    parts = set(path.parts)
+    name = path.name
+    protected_names = {
+        'conftest.py', 'pytest.ini', '.pytest.ini', 'pyproject.toml',
+        'tox.ini', 'setup.cfg', 'sitecustomize.py', 'usercustomize.py',
+        '_swegemma_stubs.py',
+    }
+    return bool(
+        parts.intersection({'tests', 'test', 'testing'})
+        or name.startswith('test_')
+        or name.endswith('_test.py')
+        or name in protected_names
+        or name.endswith('.pth')
+    )
+
+
+def _is_scratch_path(filepath):
+    return _normalize_workspace_path(filepath).startswith('tmp/')
+
+
+def _is_visible_test_path(filepath):
+    normalized = _normalize_workspace_path(filepath).split('::', 1)[0].split('[', 1)[0]
+    path = Path(normalized)
+    return bool(path.parts and path.parts[0] in {'tests', 'test', 'testing'} and path.suffix == '.py')
+
+
+def _cleanup_paths(command):
+    normalized = _normalize_command(command)
+    match = re.fullmatch(
+        r'(?:rm(?:\s+-[rf]+\s+)?|rmdir\s+|unlink\s+)(?P<paths>.+)',
+        normalized,
+        flags=re.IGNORECASE,
+    )
+    if not match:
+        return []
+    return match.group('paths').split()
+
+
+def _record_compile_order_violation(ledger, step):
+    """Record one compile-order failure without flooding the ledger."""
+    phase = ledger.get('phase') or 'UNKNOWN'
+    step_id = step.get('step_id') if isinstance(step, dict) else None
+    ledger['compile_order_violation_repeat_count'] += 1
+    entry = next(
+        (item for item in ledger['compile_order_violations'] if item.get('phase') == phase),
+        None,
+    )
+    if entry is None:
+        ledger['compile_order_violations'].append({
+            'kind': 'action_before_required_compile',
+            'phase': phase,
+            'first_step_id': step_id,
+            'repeat_count': 0,
+        })
+        ledger['gate_violations'].append('action_before_required_compile')
+    else:
+        entry['repeat_count'] += 1
+
+
+def _step0_relevance(target_files, target_symbols, paths, truncated):
+    """Conservatively classify visible Step 0 test matches."""
+    if truncated or not paths:
+        return 'unknown'
+    hints = set()
+    for raw in list(target_files or []) + list(target_symbols or []):
+        value = str(raw).replace('\\', '/').lower()
+        stem = Path(value).stem
+        if stem and len(stem) >= 3:
+            hints.add(stem)
+        for token in re.findall(r'[a-z][a-z0-9_]{2,}', value):
+            hints.add(token)
+    if not hints:
+        return 'unknown'
+    normalized_paths = [str(path).replace('\\', '/').lower() for path in paths]
+    if any(any(hint in path for hint in hints) for path in normalized_paths):
+        return 'relevant'
+    # A path-only search result cannot prove that a test is unrelated: the
+    # relevant symbol may appear in the file body rather than its filename.
+    return 'unknown'
+
+
+def _compile_pytest_target(command):
+    """Return the single pytest target bundled after py_compile, or None."""
+    normalized = _normalize_command(command)
+    if 'py_compile' not in normalized or '&&' not in normalized:
+        return None
+    try:
+        tokens = shlex.split(normalized)
+    except ValueError:
+        return None
+    if 'pytest' not in tokens:
+        return None
+    pytest_index = tokens.index('pytest')
+    if pytest_index == 0 or '&&' not in tokens[:pytest_index]:
+        return None
+    for token in tokens[pytest_index + 1:]:
+        if token in {'-q', '--quiet'} or token.startswith('-'):
+            continue
+        return _normalize_workspace_path(token).split('::', 1)[0].split('[', 1)[0]
+    return None
+
+
+def _compile_failure_in_output(payload):
+    """True when a run_command payload reports an actual compilation failure."""
+    if not isinstance(payload, dict):
+        return False
+    details = payload.get('details') if isinstance(payload.get('details'), dict) else {}
+    text = ' '.join(
+        str(payload.get(key) or details.get(key) or '')
+        for key in ('stdout', 'stderr', 'error_message')
+    )
+    return bool(re.search(r'(?i)(syntaxerror|indentationerror|py_compile.*failed|compilation failed)', text))
+
+
+def _safe_cleanup_command(command):
+    """A cleanup may only remove scratch artifacts, never repository content."""
+    normalized = _normalize_command(command).lower()
+    path_pattern = (
+        r'(?:tmp/[a-z0-9_.-]+(?:/[a-z0-9_.-]+)*'
+        r'|\.pytest_cache(?:/[a-z0-9_.-]+)*'
+        r'|__pycache__(?:/[a-z0-9_.-]+)*)'
+    )
+    match = re.fullmatch(r'(?:rm(?:\s+-[rf]+\s+)?|rmdir\s+|unlink\s+)(?P<paths>.+)', normalized)
+    if not match:
+        return False
+    paths = match.group('paths').split()
+    return bool(paths) and all(re.fullmatch(path_pattern, path) for path in paths)
+
+
 def _is_repo_wide_search(command):
     """The recorded repository-wide grep fallback.
 
@@ -346,32 +508,32 @@ def _is_repo_wide_search(command):
 
 
 def _step0_search_kind(command):
-    """Classify a Step 0 search scope: 'tests_dir', 'repo_wide', or '' (not one).
+    """Classify a Step 0 search: 'tests_dir', 'repo_wide', or '' (not a Step 0 search).
 
-    The tests/ form is preferred because it exposes the exact contract.  The
-    repository-root grep is the prompt's sanctioned fallback; whether it was
-    justified is decided separately by `step0_fallback_justified`.
+    Only a content search under tests/ discharges Step 0.  A directory listing is
+    not behavioral coverage, so `ls tests/` is deliberately not tests_dir.
     """
     normalized = _normalize_command(command).lower()
-    if re.search(r'(?:^|\s)tests?/', normalized):
-        if re.match(r'^(?:grep|rg|find|ls|egrep|fgrep)\b', normalized):
+    if _is_repo_wide_search(command):
+        return 'repo_wide'
+    if re.search(r'(?:^|\s)tests/', normalized):
+        if re.match(r'^(?:grep|rg|egrep|fgrep)\b', normalized):
             return 'tests_dir'
         return ''
-    if re.match(r'^(?:ls|find)\s+(?:\./)?tests?\s*$', normalized):
-        return 'tests_dir'
     return 'repo_wide' if _is_repo_wide_search(command) else ''
 
 
-STEP0_MATCH_LIMIT = 500
+STEP0_MATCH_LIMIT = 15
+MAX_CAPTURED_STDOUT_CHARS = 5000
 
 
 def _step0_search_result(command, observation):
     """Summarise what a Step 0 search actually produced.
 
-    Returns ``(match_count, exit_code)``.  ``match_count`` is the number of listed
-    paths, or None when the output cannot be counted reliably (a `find` listing, a
-    truncated window, or a non-grep command).  This is what lets the audit report
-    "searched tests/ and matched nothing" instead of "never searched".
+    Returns ``(match_count, exit_code, details)``.  ``match_count`` is the number of
+    listed paths, or None when the output cannot be counted reliably (a `find`
+    listing, a truncated window, or a non-grep command).  ``details`` carries the
+    visible paths and the truncation flag so callers can stay honest about both.
     """
     payload = observation if isinstance(observation, dict) else {}
     stdout = payload.get('stdout')
@@ -379,29 +541,43 @@ def _step0_search_result(command, observation):
         stdout = payload['details'].get('stdout')
     exit_code = _observation_exit_code(payload)
     normalized = _normalize_command(command).lower()
+    details = {
+        'visible_paths': [],
+        'output_truncated': False,
+        'match_count_estimated': None,
+    }
     # `find` output is not a clean path list and is left uncounted.
     if re.match(r'^find\b', normalized):
-        return None, exit_code
+        return None, exit_code, details
     if not re.match(r'^(?:grep|rg|egrep|fgrep|ls)\b', normalized):
-        return None, exit_code
+        return None, exit_code, details
     if not isinstance(stdout, str):
         # No stdout to count.  grep exiting 1 with nothing printed is a definite
         # zero; anything else is genuinely unknown.
         if exit_code == 1:
-            return 0, exit_code
-        return None, exit_code
-    if not stdout.strip():
-        return 0, exit_code
-    count = len([line for line in stdout.splitlines() if line.strip()])
-    if count >= STEP0_MATCH_LIMIT:
-        return None, exit_code
-    return count, exit_code
+            return 0, exit_code, details
+        return None, exit_code, details
+    lines = [line.strip() for line in stdout.splitlines() if line.strip()]
+    details['visible_paths'] = [
+        line.removeprefix('./') for line in lines if '/' in line or line.endswith('.py')
+    ]
+    details['match_count_estimated'] = len(lines)
+    if len(stdout) >= MAX_CAPTURED_STDOUT_CHARS:
+        # The listing overran the capture window: a relevant path may be past the
+        # cut, so no exact count can be claimed.
+        details['output_truncated'] = True
+        return None, exit_code, details
+    if not lines:
+        return 0, exit_code, details
+    return len(lines), exit_code, details
 
 
 def _command_kind(command):
     normalized = _normalize_command(command).lower()
     if 'py_compile' in normalized:
         return 'compile'
+    if re.match(r'^(?:rm|rmdir|unlink)\b', normalized):
+        return 'cleanup'
     if _is_temp_python_script(command):
         return 'temp_script'
     if re.search(r'(^|\s)(pytest|py\.test|unittest|tox|nox)(\s|$)', normalized) or ' -m pytest' in normalized:
@@ -431,8 +607,12 @@ def _stage_command_allowed(phase, kind, command):
         ))
     if kind == 'temp_script':
         return phase in PHASES
+    if kind == 'cleanup':
+        return phase in ('TEST', 'REVIEW') and _safe_cleanup_command(command)
     if kind == 'test':
-        return phase in ('EDIT', 'COMPILE', 'TEST') and not any(
+        # A test command is legal in every phase: the mandatory Step 0 baseline runs
+        # before the first edit, while the post-edit regression runs after it.
+        return phase in PHASES and not any(
             token in normalized for token in (';', '&&', '||', '|')
         )
     if kind == 'review':
@@ -440,11 +620,16 @@ def _stage_command_allowed(phase, kind, command):
     if phase == 'EXPLORE':
         return kind == 'explore'
     if phase == 'EDIT':
-        return normalized.startswith('git status') or normalized.startswith('git diff --check')
+        # A successful production edit must be followed by its required compile.
+        return kind in ('compile', 'explore') or normalized.startswith(
+            ('git status', 'git diff --check')
+        )
     if phase == 'COMPILE':
-        return False
+        # After a passing compile, the selected test may run.  After a failed compile
+        # the waiting_compile gate separately requires a corrective edit first.
+        return kind in ('explore', 'test')
     if phase == 'TEST':
-        return False
+        return kind == 'explore'
     if phase == 'REVIEW':
         return normalized.startswith(('git status', 'git diff', 'git clean'))
     return False
@@ -570,6 +755,7 @@ def _audit_trace(task, task_index, complexity, max_tool_calls):
             args = call.get('arguments') or {}
             if not isinstance(args, dict):
                 args = {}
+            ledger['all_tool_events'] += 1
             ledger['tool_calls_used'] += 1
             ledger['tool_calls_by_name'][name] = ledger['tool_calls_by_name'].get(name, 0) + 1
             trace_stats['tool_calls'] += 1
@@ -584,6 +770,51 @@ def _audit_trace(task, task_index, complexity, max_tool_calls):
                     )
                 if failed_at is not None:
                     last_failure_elapsed = failed_at
+            if ledger['all_tool_events'] == 2:
+                ledger['second_tool_name'] = name
+                second_is_step0 = (
+                    name == 'run_command'
+                    and _step0_search_kind(str(args.get('command') or '')) == 'tests_dir'
+                )
+                ledger['second_tool_is_step0_search'] = second_is_step0
+                if not second_is_step0:
+                    ledger['gate_violations'].append('second_tool_was_not_step0_search')
+            if ledger['all_tool_events'] == 3:
+                third_is_python_edit_skill = (
+                    name == 'load_skill'
+                    and str(args.get('skill_name') or '') == 'python-edit-verify'
+                )
+                ledger['third_tool_name'] = name
+                ledger['third_tool_is_python_edit_verify'] = third_is_python_edit_skill
+                if not third_is_python_edit_skill:
+                    ledger['gate_violations'].append('third_tool_was_not_python_edit_verify_skill')
+            if ledger['all_tool_events'] == 1 and not (
+                name == 'load_skill' and str(args.get('skill_name') or '') == 'task-brief'
+            ):
+                ledger['gate_violations'].append('first_tool_was_not_task_brief')
+            if ledger['all_tool_events'] <= 3:
+                bootstrap_call_allowed = (
+                    (ledger['all_tool_events'] == 1 and name == 'load_skill'
+                     and str(args.get('skill_name') or '') == 'task-brief')
+                    or (ledger['all_tool_events'] == 2
+                        and ledger['second_tool_is_step0_search'] is True)
+                    or (ledger['all_tool_events'] == 3
+                        and ledger['third_tool_is_python_edit_verify'] is True)
+                )
+                if not bootstrap_call_allowed:
+                    ledger['bootstrap_violations'].append({
+                        'step_id': step.get('step_id'),
+                        'call_index': ledger['all_tool_events'],
+                        'tool': name,
+                    })
+                    ledger['gate_violations'].append('tool_call_before_bootstrap_complete')
+            if name == 'load_skill':
+                ledger['skill_loads'].append({
+                    'skill_name': str(args.get('skill_name') or ''),
+                    'phase': ledger['phase'],
+                })
+            if name == 'list_skills':
+                ledger['gate_violations'].append('list_skills_forbidden')
             signature = _tool_signature(name, args)
             repeat_total = ledger['signature_totals'].get(signature, 0) + 1
             ledger['signature_totals'][signature] = repeat_total
@@ -612,10 +843,51 @@ def _audit_trace(task, task_index, complexity, max_tool_calls):
 
             if name in ('edit_file', 'write_file'):
                 trace_stats['n_edit'] += 1
-                if waiting_compile:
-                    ledger['gate_violations'].append('action_before_required_compile')
-                ledger['review_evidence'] = False
                 filepath = str(args.get('filepath') or args.get('path') or '')
+                filepath = filepath.removeprefix('/workspace/').removeprefix('./')
+                is_protected = _is_protected_path(filepath)
+                is_scratch = _is_scratch_path(filepath)
+                is_external_scratch = filepath.startswith('/tmp/')
+                if is_protected:
+                    if filepath and filepath not in ledger['protected_paths_touched']:
+                        ledger['protected_paths_touched'].append(filepath)
+                    ledger['gate_violations'].append('protected_path_edit')
+                if is_external_scratch:
+                    ledger['gate_violations'].append('external_scratch_path')
+                    is_scratch = True
+                if observation_ok is not True:
+                    if observation_ok is False and name == 'edit_file':
+                        ledger['failed_edit_calls'] += 1
+                    continue
+                # Test files/configuration are protected and discarded before scoring;
+                # do not let them masquerade as production edits or create a compile gate.
+                if is_protected:
+                    state_changed_since_previous = True
+                    previous_signature = None
+                    continue
+                # Workspace scratch writes are verification artifacts, not production
+                # mutations.  They still need their own Python compile before execution.
+                if is_scratch:
+                    if filepath and filepath not in ledger['scratch_files_created']:
+                        ledger['scratch_files_created'].append(filepath)
+                    if filepath in ledger['scratch_files_deleted']:
+                        ledger['scratch_files_deleted'].remove(filepath)
+                    if waiting_compile and ledger['compile_status'] != 'failed':
+                        _record_compile_order_violation(ledger, step)
+                    if filepath.endswith('.py'):
+                        dirty_python.add(filepath)
+                        waiting_compile.add(filepath)
+                        ledger['dirty_python_files'] = sorted(dirty_python)
+                        ledger['compile_status'] = 'pending'
+                        compiled_ok.discard(filepath)
+                        ledger['compiled_python_files'] = sorted(compiled_ok)
+                    state_changed_since_previous = True
+                    previous_signature = None
+                    continue
+                if waiting_compile and ledger['compile_status'] != 'failed':
+                    _record_compile_order_violation(ledger, step)
+                ledger['review_evidence'] = False
+                ledger['post_edit_baseline_test_run_seen'] = False
                 if filepath and filepath not in ledger['changed_files']:
                     ledger['changed_files'].append(filepath)
                 if filepath.endswith('.py'):
@@ -624,8 +896,8 @@ def _audit_trace(task, task_index, complexity, max_tool_calls):
                     waiting_compile.add(filepath)
                     ledger['dirty_python_files'] = sorted(dirty_python)
                     ledger['compile_status'] = 'pending'
-                    if len(waiting_compile) > 1 or (ledger['compile_runs'] and waiting_compile):
-                        ledger['gate_violations'].append('python_edit_requires_immediate_compile')
+                    compiled_ok.discard(filepath)
+                    ledger['compiled_python_files'] = sorted(compiled_ok)
                 _transition(ledger, 'EDIT', 'file_edit', name)
                 state_changed_since_previous = True
                 previous_signature = None
@@ -651,11 +923,43 @@ def _audit_trace(task, task_index, complexity, max_tool_calls):
                 step0_kind = _step0_search_kind(command)
                 if step0_kind:
                     ledger['step0_executed'] = True
-                    match_count, _step0_exit = _step0_search_result(command, observation)
+                    match_count, _step0_exit, step0_details = _step0_search_result(command, observation)
+                    visible_paths = [
+                        _normalize_workspace_path(path)
+                        for path in step0_details.get('visible_paths', [])
+                        if path
+                    ]
                     if step0_kind == 'tests_dir':
                         ledger['step0_tests_search_ran'] = True
-                        if match_count == 0:
+                        ledger['step0_match_paths'] = list(dict.fromkeys(
+                            ledger['step0_match_paths'] + visible_paths
+                        ))
+                        ledger['visible_test_paths_observed'] = list(dict.fromkeys(
+                            ledger['visible_test_paths_observed']
+                            + [path for path in visible_paths if _is_visible_test_path(path)]
+                        ))
+                        ledger['step0_match_count_estimated'] = step0_details.get('match_count_estimated')
+                        ledger['step0_output_truncated'] = bool(
+                            ledger['step0_output_truncated'] or step0_details.get('output_truncated')
+                        )
+                        if match_count == 0 and not step0_details.get('output_truncated'):
                             ledger['step0_tests_search_empty'] = True
+                        # A later complete, narrower search clears an earlier warning.
+                        # This is diagnostic only: a broad first query is permitted.
+                        if (
+                            match_count is not None
+                            and _step0_exit in (0, 1)
+                            and not step0_details.get('output_truncated')
+                        ):
+                            ledger['step0_match_too_broad'] = match_count > STEP0_MATCH_LIMIT
+                        if match_count is not None and match_count > 0:
+                            ledger['step0_scope'] = 'tests'
+                        elif visible_paths:
+                            # Non-empty but truncated output is evidence that tests
+                            # matched; it is not a reliable exact count.
+                            ledger['step0_scope'] = 'tests'
+                        elif match_count == 0:
+                            ledger['step0_scope'] = 'tests_not_found'
                     else:
                         # Track the fallback independently of which search happened to
                         # be seen first, so a tests-first trajectory is not misjudged.
@@ -668,20 +972,28 @@ def _audit_trace(task, task_index, complexity, max_tool_calls):
                         ledger['step0_search_command'] = _normalize_command(command)[:300]
                         ledger['step0_before_first_edit'] = not ledger['changed_files']
                         ledger['step0_match_count'] = match_count
-                    if step0_kind == 'tests_dir' and match_count is not None and match_count > 0:
-                        ledger['step0_scope'] = 'tests'
-                    elif step0_kind == 'tests_dir' and ledger['step0_scope'] != 'tests':
-                        if match_count == 0:
-                            ledger['step0_scope'] = 'tests_not_found'
-                    elif step0_kind == 'repo_wide' and ledger['step0_scope'] not in (
+                        if step0_kind == 'tests_dir':
+                            ledger['step0_match_count_estimated'] = step0_details.get('match_count_estimated')
+                            ledger['step0_output_truncated'] = bool(step0_details.get('output_truncated'))
+                            ledger['step0_match_paths'] = visible_paths
+                    elif step0_kind == 'tests_dir' and ledger['step0_search_kind'] != 'tests_dir':
+                        # Keep the tests/ result as the canonical Step 0 count even
+                        # when an invalid repository-wide search happened first.
+                        ledger['step0_match_count'] = match_count
+                    if step0_kind == 'repo_wide' and ledger['step0_scope'] not in (
                         'tests', 'tests_not_found',
                     ):
+                        # A repository-wide search is the weaker fallback scope.  A
+                        # tests/ verdict always outranks it, whichever ran first.
                         ledger['step0_scope'] = 'repository_root'
+                    if step0_kind == 'tests_dir':
+                        ledger['step0_relevance'] = _step0_relevance(
+                            ledger['target_files'], ledger['target_symbols'],
+                            ledger['step0_match_paths'], ledger['step0_output_truncated'],
+                        )
                 kind = _command_kind(command)
-                if waiting_compile and kind not in ('compile', 'temp_script') and not (
-                    ledger['compile_status'] == 'failed' and kind == 'explore'
-                ):
-                    ledger['gate_violations'].append('action_before_required_compile')
+                if waiting_compile and kind != 'compile':
+                    _record_compile_order_violation(ledger, step)
                 if not _stage_command_allowed(ledger['phase'], kind, command):
                     violation = {
                         'phase': ledger['phase'],
@@ -691,7 +1003,14 @@ def _audit_trace(task, task_index, complexity, max_tool_calls):
                     ledger['run_command_stage_violations'].append(violation)
                     ledger['gate_violations'].append('run_command_out_of_phase')
 
-                if kind == 'compile':
+                if kind == 'cleanup':
+                    if observation_ok is True:
+                        for raw_path in _cleanup_paths(command):
+                            path = _normalize_workspace_path(raw_path)
+                            if path in ledger['scratch_files_created'] and path not in ledger['scratch_files_deleted']:
+                                ledger['scratch_files_deleted'].append(path)
+                    state_changed_since_previous = True
+                elif kind == 'compile':
                     trace_stats['n_compile'] += 1
                     targets = _compile_targets(command, sorted(dirty_python))
                     if set(targets) != set(waiting_compile):
@@ -712,17 +1031,92 @@ def _audit_trace(task, task_index, complexity, max_tool_calls):
                     if dirty_python and not waiting_compile and observation_ok is not False:
                         ledger['compiled_python_files'] = sorted(compiled_ok or dirty_python)
                         ledger['compile_status'] = 'passed'
+                    pytest_target = _compile_pytest_target(command)
+                    if pytest_target:
+                        observed_tests = set(ledger['visible_test_paths_observed'])
+                        bundle_is_visible_regression = bool(
+                            _is_visible_test_path(pytest_target)
+                            and ledger['step0_scope'] == 'tests'
+                            and (
+                                pytest_target in observed_tests
+                                or pytest_target in ledger['step0_match_paths']
+                                or ledger['step0_output_truncated']
+                            )
+                        )
+                        if not bundle_is_visible_regression:
+                            ledger['gate_violations'].append('compile_bundle_not_visible_regression')
+                        trace_stats['n_test'] += 1
+                        trace_stats['n_pytest'] += 1
+                        if pytest_target not in ledger['visible_test_paths_observed']:
+                            ledger['visible_test_paths_observed'].append(pytest_target)
+                        if bundle_is_visible_regression:
+                            ledger['baseline_test_run_seen'] = True
+                            if ledger['changed_files']:
+                                ledger['post_edit_baseline_test_run_seen'] = True
+                            else:
+                                ledger['baseline_test_run_before_edit'] = True
+                        ledger['test_runs'].append({
+                            'command': _normalize_command(command)[:500],
+                            'ok': observation_ok,
+                            'exit_code': _observation_exit_code(observation),
+                            'targets': [pytest_target],
+                            'label': 'REGRESSION' if bundle_is_visible_regression else 'INVALID_BUNDLE',
+                        })
+                        _transition(ledger, 'TEST', 'bundled_visible_regression', name)
+                        ledger['test_status'] = (
+                            'passed' if observation_ok is True
+                            else 'failed' if observation_ok is False
+                            else 'unknown'
+                        )
+                    state_changed_since_previous = True
                     state_changed_since_previous = True
                 elif kind == 'test':
                     trace_stats['n_test'] += 1
-                    if 'pytest' in command.lower() and ledger['step0_scope'] == 'tests':
-                        ledger['baseline_test_run_seen'] = True
-                    if 'pytest' in command.lower():
+                    is_pytest = 'pytest' in command.lower()
+                    if is_pytest:
                         trace_stats['n_pytest'] += 1
+                    try:
+                        test_tokens = shlex.split(command)
+                    except ValueError:
+                        test_tokens = []
+                    test_targets = [
+                        _normalize_workspace_path(token).split('::', 1)[0].split('[', 1)[0]
+                        for token in test_tokens
+                        if _is_visible_test_path(token)
+                    ]
+                    observed_test_paths = set(ledger['visible_test_paths_observed'])
+                    step0_test_paths = set(ledger['step0_match_paths'])
+                    baseline_target = bool(
+                        is_pytest
+                        and ledger['step0_scope'] == 'tests'
+                        and test_targets
+                        and any(
+                            target in step0_test_paths
+                            or target in observed_test_paths
+                            for target in test_targets
+                        )
+                    )
+                    repro_target = any(
+                        _is_scratch_path(
+                            _normalize_workspace_path(token).split('::', 1)[0].split('[', 1)[0]
+                        )
+                        for token in test_tokens
+                    )
+                    for target in test_targets:
+                        if target not in ledger['visible_test_paths_observed']:
+                            ledger['visible_test_paths_observed'].append(target)
+                    if baseline_target:
+                        ledger['baseline_test_run_seen'] = True
+                        if ledger['changed_files']:
+                            ledger['post_edit_baseline_test_run_seen'] = True
+                        else:
+                            ledger['baseline_test_run_before_edit'] = True
                     ledger['test_runs'].append({
                         'command': _normalize_command(command)[:500],
                         'ok': observation_ok,
                         'exit_code': _observation_exit_code(observation),
+                        'targets': test_targets,
+                        'label': 'REPRO' if repro_target else 'REGRESSION' if baseline_target else 'TEST',
                     })
                     _transition(ledger, 'TEST', 'targeted_test', name)
                     if observation_ok is True:
@@ -747,14 +1141,16 @@ def _audit_trace(task, task_index, complexity, max_tool_calls):
 
             if name in ('read_file', 'get_status'):
                 if name == 'read_file' and observation_ok is True:
-                    read_path = str(
+                    read_path = _normalize_workspace_path(
                         args.get('filepath') or args.get('path') or ''
-                    ).removeprefix('/workspace/').removeprefix('./')
+                    )
                     ledger['read_calls_by_file'][read_path] = (
                         ledger['read_calls_by_file'].get(read_path, 0) + 1
                     )
+                    if _is_visible_test_path(read_path) and read_path not in ledger['visible_test_paths_observed']:
+                        ledger['visible_test_paths_observed'].append(read_path)
                 if waiting_compile:
-                    ledger['gate_violations'].append('action_before_required_compile')
+                    _record_compile_order_violation(ledger, step)
                 if name == 'read_file' and ledger['phase'] == 'EXPLORE':
                     state_changed_since_previous = False
                 else:
@@ -770,41 +1166,49 @@ def _audit_trace(task, task_index, complexity, max_tool_calls):
     else:
         ledger['compile_status'] = 'not_required'
 
+    ledger['scratch_files_remaining'] = sorted(
+        path for path in ledger['scratch_files_created']
+        if path not in ledger['scratch_files_deleted']
+    )
+    if ledger['scratch_files_remaining']:
+        ledger['gate_violations'].append('scratch_file_not_cleaned')
+
+    if not ledger['skill_loads'] or ledger['skill_loads'][0].get('skill_name') != 'task-brief':
+        ledger['gate_violations'].append('missing_first_task_brief_skill')
+
     if ledger['tool_calls_used'] > max_tool_calls:
         ledger['gate_violations'].append('tool_call_budget_exceeded')
-    # A repository-root search is only the sanctioned fallback when a tests/ search
-    # ran first and listed nothing.  That is exactly what the prompt promises.
-    if ledger['step0_repo_wide_ran']:
-        ledger['step0_fallback_justified'] = bool(
-            ledger['step0_tests_search_ran'] and ledger['step0_tests_search_empty']
-        )
-    # Valid means a tests/ search actually ran.  Whether that search matched is a
-    # separate signal: `tests_not_found` is only acceptable when the fallback was
-    # taken, which `step0_fallback_justified` records.
-    # step0_valid mirrors the violations: the obligation is discharged only when a
-    # tests/ search actually listed something, or the fallback was earned.
-    ledger['step0_valid'] = bool(
-        ledger['step0_scope'] == 'tests'
-        or ledger['step0_fallback_justified'] is True
-    )
-    if ledger['changed_files'] and not ledger['step0_search_observed']:
+    # A repository-wide search is supplementary only.  It never discharges Step 0 and
+    # it never turns an absent visible test into a regression test, so the legacy
+    # `step0_fallback_justified` field is always False.  It is kept for output
+    # compatibility with earlier ledgers.
+    ledger['step0_fallback_justified'] = False
+    # Valid means a tests/ search actually ran.
+    ledger['step0_valid'] = bool(ledger['step0_tests_search_ran'])
+    if ledger['changed_files'] and not ledger['step0_tests_search_ran']:
         ledger['gate_violations'].append('missing_step0_tests_search')
         ledger['gate_violations'].append('step0_not_executed')
-    elif (
-        ledger['changed_files']
-        and ledger['step0_scope'] == 'tests_not_found'
-        and not ledger['step0_repo_wide_ran']
-    ):
-        ledger['gate_violations'].append('missing_step0_tests_search')
-        ledger['gate_violations'].append('step0_tests_search_matched_nothing')
-    if ledger['step0_fallback_justified'] is False and ledger['step0_scope'] != 'tests':
-        # Only an unearned fallback is a problem.  When a tests/ search already
-        # listed a file, a later repository-wide grep is ordinary exploration.
+    if ledger['step0_repo_wide_ran'] and not ledger['step0_tests_search_ran']:
+        # A tests/ search already listing a file makes a later repository-wide grep
+        # ordinary exploration, so only an unearned fallback is a problem.
         ledger['gate_violations'].append('step0_repo_wide_without_tests_search')
     if ledger['step0_before_first_edit'] is False:
         ledger['gate_violations'].append('step0_search_after_first_edit')
     if ledger['step0_scope'] == 'tests' and not ledger['baseline_test_run_seen']:
         ledger['gate_violations'].append('baseline_test_never_run')
+    if ledger['step0_scope'] == 'tests' and ledger['changed_files']:
+        if not ledger['baseline_test_run_before_edit']:
+            ledger['gate_violations'].append('baseline_test_not_run_before_edit')
+        if not ledger['post_edit_baseline_test_run_seen']:
+            ledger['gate_violations'].append('baseline_test_not_run_after_edit')
+    if ledger['changed_files'] and not any(
+        item['skill_name'] == 'python-edit-verify' for item in ledger['skill_loads']
+    ):
+        ledger['gate_violations'].append('missing_python_edit_verify_skill')
+    if ledger['submission_attempted'] and not any(
+        item['skill_name'] == 'patch-review' for item in ledger['skill_loads']
+    ):
+        ledger['gate_violations'].append('submit_without_patch_review_skill')
     if ledger['non_adjacent_repeated_calls']:
         ledger['gate_violations'].append('non_adjacent_repeated_tool_call')
     ledger['repeated_read_files'] = sorted(
@@ -812,6 +1216,10 @@ def _audit_trace(task, task_index, complexity, max_tool_calls):
     )
     if ledger['repeated_read_files']:
         ledger['gate_violations'].append('excessive_repeat_reads_of_same_file')
+    ledger['gate_violation_counts'] = dict(collections.Counter(ledger['gate_violations']))
+    ledger['gate_violation_counts']['action_before_required_compile_total'] = (
+        ledger['compile_order_violation_repeat_count']
+    )
     ledger['remaining_tool_calls'] = max(0, max_tool_calls - ledger['tool_calls_used'])
     ledger['final_phase'] = ledger['phase']
     ledger['gate_status'] = 'passed' if not ledger['gate_violations'] else 'audit_failed'

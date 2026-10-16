@@ -28,41 +28,40 @@ with `git checkout HEAD -- <path>` instead of repairing it.
 
 ## 1. Select the verification level before any mutation
 
-Decide and record one level before creating or changing any file. This decision must not be made after a production edit and must not be reversed merely because a later check is inconvenient.
+The system bootstrap has already completed the mandatory Step 0 grep and the
+third tool call has loaded this skill. Do not repeat Step 0 merely because its
+stdout is truncated or broad. Cache its scope, visible paths, and uncertainty.
+A scratch_write under tmp/ is not a production EDIT phase transition, but it is
+still a Python mutation and must be compiled immediately after it is written.
 
-Step 0 is mandatory and runs BEFORE this skill is loaded: search once for
-visible coverage of the changed symbol, endpoint, option, or behavior. The
-system prompt gives the exact commands and the fallback rule; the accepted
-forms are:
+The only Step 0 search form is:
 
-    grep -rl "<the symbol, option, or endpoint you are changing>" tests/
-    ls tests/
+    grep -rl "<symbol, option, endpoint, error string, or behavior term>" tests/
 
-If Step 0 already ran, reuse its recorded result and do not repeat the search.
-If it has not run yet, run it now, before any other action. When your first
-search listed nothing, one repository-wide
-`grep -rl "<distinctive term>" .` is the sanctioned fallback - record which
-form you used. Combine terms when useful, for example:
+Do not use a directory listing as behavioral coverage. A repository-wide grep is
+supplementary only. If captured stdout reaches the harness output cap, treat the
+visible path count as an estimate, not an exact count, and use a narrower follow-up
+search with head -n 10 when a relevant test path is still unclear.
 
-    grep -RIn -E '<term_a>|<term_b>' tests/ | head -n 50
+Apply the first suitable verification priority after the Step 0 result:
 
-The stdout limit is bounded; use head -n 10 or head -n 50 for broad symbols.
-Cache the result and do not issue the same search again without a changed
-repository or a narrower correction.
+Priority 1 — existing visible tests. Prefer a direct test for the changed behavior;
+otherwise use the narrowest indirect test. Read only its assertion region. Run the
+baseline before the first production edit and repeat the same target after the final
+edit. Label both results REGRESSION and say when the evidence is indirect.
 
-A REPRO script that you write is verification of your own hypothesis. It is
-never a discovery tool and never a substitute for the Step 0 baseline.
+Priority 2 — inline verification. If no suitable visible test exists, run one short
+python -c check against the public API and dummy inputs. Label it INLINE.
 
-Apply the first suitable priority:
+Priority 3 — disposable pytest. Only when inline checking is not cleanly possible,
+write the smallest repository-relative tmp/<repro_script>.py. Run it with python -m
+pytest tmp/<repro_script>.py -q and label the result REPRO. Delete the script and its
+generated cache immediately afterward. A REPRO is never a project regression test.
 
-Priority 1 — existing visible tests: first look for a direct test that names the changed behavior, symbol, endpoint, or option. If no direct test exists, use the narrowest existing indirect test that exercises the nearest related behavior. For either case, run the baseline with python -m pytest <target_test.py> -q before the first production edit and run it again after the final edit. Label the result REGRESSION; annotate an indirect match as indirect evidence and do not claim it proves the exact contract.
-
-Priority 2 — inline verification: if no suitable direct or indirect visible test exists, use one short python -c check with the public API and dummy inputs. Do not create a file merely to make the evidence look like a regression test. Label this result INLINE.
-
-Priority 3 — disposable pytest script: only when the behavior cannot be checked cleanly inline, plan the smallest pytest script at a repository-relative path such as tmp/<repro_script>.py. In the evaluator, that workspace-relative path is physically under the Kaggle working directory; keep the file-tool path relative and never require an absolute external temporary path. Run python -m pytest tmp/<repro_script>.py -q, label the result REPRO, then delete the script and generated cache immediately afterward. It is never an original-project regression test.
-
-The verification level is chosen before the first mutation. If a visible baseline exists, do not create a REPRO script first and use its result to justify skipping the baseline. A collection or import error is not a passing test.
-
+The verification level is fixed before the first production edit. A collection or
+import error is not a passing test. If the Step 0 result is broad or its relevance
+is uncertain, narrow the query before editing; do not substitute a self-authored
+script for visible coverage.
 ## 2. Choose the file tool
 
 Ask one question: does the target already exist and contain content?
@@ -115,22 +114,35 @@ Combine independent search terms in one bounded command, such as grep -RIn -E '<
 
 ## 6. Mandatory edit -> compile -> verify loop
 
-After every successful edit_file or write_file that changes a Python file, the very next tool call must be a run_command equivalent to:
+After every successful edit_file or write_file that changes a Python file, the very
+next tool call must be run_command for the exact changed path:
 
     python -m py_compile <target_file.py>
 
-No read, search, skill load, test, status, or submit call may intervene. A safe optional combined form is allowed when an INLINE check has already been selected:
+For a selected visible REGRESSION target only, the immediate command may bundle the
+regression test after a successful compile:
 
-    python -m py_compile <target_file.py> && python -c "<small inline check>"
+    python -m py_compile <target_file.py> && python -m pytest <visible_test.py> -q
 
-The combined form must contain no semicolon, pipeline, or fallback branch, and it must still compile the exact changed file. Do not append pytest to the compile command. A successful compile proves syntax only unless the optional inline check also succeeds.
+The bundle is not allowed for INLINE or REPRO. It must contain the exact changed
+Python path, exactly one Step 0-visible pytest target, no semicolon, pipe, fallback,
+or unrelated command. The audit counts it as both SYNTAX and REGRESSION evidence.
 
-If compilation fails, treat the traceback as new evidence. Do not reload this skill: read only the failing range, make one focused correction with a new literal anchor, and make the compile command the immediate next tool call after that edit. Repeat only while each iteration adds new evidence; otherwise record a blocker or change approach.
+If compilation fails, do not reload this skill and do not call another tool first.
+Use the traceback and the already-read context to make one focused corrective edit
+with a new literal anchor; make py_compile the immediate next call. Repeat only while
+each iteration adds evidence.
 
-If a disposable REPRO script is written, it is also a Python mutation: compile it immediately, then run pytest, then delete it and its generated cache. Every later edit invalidates earlier compile evidence. Before patch review, the latest version of every changed Python file must have a fresh passing compile.
+If a disposable REPRO script is written, compile it immediately, run pytest, and
+delete the script and generated cache. Every later edit invalidates earlier compile
+evidence. Before patch review, the latest version of every changed Python file must
+have a fresh passing compile.
 
 ## 7. Verification and cleanup labels
 
-Record exactly what the selected check proves. Use REGRESSION for any existing visible test; annotate an indirect match as indirect evidence. Use INLINE for a focused inline command, REPRO for an agent-created pytest script, SYNTAX for py_compile, and ENVIRONMENT_BLOCKED when dependencies, platform, or time prevent honest verification. Never relabel REPRO as a project regression.
-
-Never edit a protected path (section 0). Delete disposable scripts and generated caches immediately after the pytest command, and leave `tmp/` empty of anything you created. No scratch file may remain at review time.
+Record exactly what the selected check proves. Use REGRESSION for an existing visible
+test, INLINE for a focused inline command, REPRO for an agent-created pytest script,
+SYNTAX for py_compile, and ENVIRONMENT_BLOCKED when the environment prevents honest
+verification. Never relabel REPRO as a project regression. Delete all scratch files
+and generated caches you created before patch review; no created file may remain in
+tmp/.

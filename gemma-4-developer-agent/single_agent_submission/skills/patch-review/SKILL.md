@@ -31,6 +31,9 @@ evidence, the selected result has an honest label, and that no disposable
 script, cache, log, or generated artifact remains - check that `tmp/` holds
 nothing you created.
 
-If review exposes a real defect, return to python-edit-verify, make one focused edit, compile immediately, and repeat the selected narrow verification. Do not keep polishing after two iterations add no new evidence.
+If review exposes a real defect, transition back to the edit state and use the
+already-loaded python-edit-verify procedure: make one focused edit, compile immediately
+when the changed file is Python, and repeat the selected narrow verification. Do not
+reload python-edit-verify and do not keep polishing after two iterations add no new evidence.
 
 Call submit_patch exactly once after the review. It is the final tool call; after success do not inspect status, reopen files, or resubmit.

@@ -27,7 +27,7 @@ EXPLICIT_REQUIREMENT is only what the public task actually requests. REPOSITORY_
 ## Bounded evidence-first exploration
 
 1. Extract exact paths, identifiers, error text, and behavior terms from the task.
-2. Use one bounded listing or one combined search to locate candidate files, then read the narrowest contiguous region that contains the relevant code. If several nearby functions are needed, read them in one range rather than rereading overlapping fragments.
+2. Do not issue a listing or exploratory search before the system's mandatory second-call tests/ grep. After call 3, use one bounded combined search to locate candidate files, then read the narrowest contiguous region that contains the relevant code. If several nearby functions are needed, read them in one range rather than rereading overlapping fragments.
 3. Cache every returned range and search result. Do not repeat an identical range, query, or command unless the repository changed, the output was truncated, or the next request is narrower and corrects a failure.
 4. A keyword is not evidence of a contract. Require two independent repository signals for an inferred API or module, such as a call site plus a visible test or documentation reference.
 5. Never inspect reference patches, test_patch, hidden answers, remote pull requests, git history, or the network.
@@ -48,12 +48,11 @@ Once these conditions hold, edit before broadening exploration. If the task desc
 
 The conditions above are necessary for a good edit, but they must never become a deadlock. Do not keep exploring because the anchor is not perfect.
 
-If you have consumed more than 120 seconds of the session budget, or more than 12 tool calls, without a production edit, then stop searching and act:
-
-- make the smallest change supported by the strongest evidence you already have, at the anchor you already have;
-- compile it immediately;
-- run the narrowest verification available (the Step 0 test if one exists, otherwise an inline check);
-- record the result honestly.
+If two consecutive read or search actions produce no new evidence, change the query,
+edit the strongest supported hypothesis, run one focused check, or record BLOCKER.
+If get_status shows that the remaining budget is becoming low, stop broad exploration
+and make the smallest supported edit or record BLOCKER. Do not wait for a fixed
+clock threshold or tool-call count once the completion conditions are satisfied.
 
 An imperfect edit that is compiled and verified beats an unstarted perfect one. A session that ends in EXPLORE with zero production edits has produced nothing, no matter how much was understood. If during this exit you conclude the task is genuinely unsolvable from the available evidence, record BLOCKER and submit the smallest honest patch rather than continuing to read.
 
