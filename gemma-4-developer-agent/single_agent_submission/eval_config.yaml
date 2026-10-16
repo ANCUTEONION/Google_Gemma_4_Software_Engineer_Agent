@@ -1,0 +1,6 @@
+# Single-agent evaluation budgets from the experiment notebook.
+evaluation:
+  timeout_seconds: 60
+  max_tool_calls: 100
+  max_time_minutes: 8
+  max_turns: 100
