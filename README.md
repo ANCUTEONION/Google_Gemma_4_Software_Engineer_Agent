@@ -1,532 +1,116 @@
----
-library_name: transformers
-license: apache-2.0
-license_link: https://ai.google.dev/gemma/docs/gemma_4_license
-pipeline_tag: image-text-to-text
-base_model:
-- google/gemma-4-31B-it-qat-q4_0-unquantized
----
+# Google Gemma 4 Developer Agent Competition：仓库导览
 
-<div align="center">
-  <img src=https://ai.google.dev/gemma/images/gemma4_banner.png>
-</div>
+> 本仓库整理的是 Gemma 4 Developer Agent 竞赛的学习资料、实验 Notebook、Agent 配置与运行脚本，以及若干历史实验产物。本文按当前 Git 已跟踪的内容编写，方便第一次阅读仓库的同学快速了解“资料在哪里、不同目录解决什么问题、建议从哪里开始”。
+>
+> **注意：** 仓库是竞赛实验记录，不是开箱即用的完整运行镜像。部分实验依赖 Kaggle/竞赛环境、GPU、模型文件和运行时依赖；下文会特别标出已跟踪配置中存在的外部文件引用。
 
+## 一、仓库地图
 
-<p align="center">
-    <a href="https://huggingface.co/collections/google/gemma-4" target="_blank">Hugging Face</a> |
-    <a href="https://github.com/google-gemma" target="_blank">GitHub</a> |
-    <a href="https://blog.google/innovation-and-ai/technology/developers-tools/introducing-gemma-4-12B/" target="_blank">Launch Blog</a> |
-    <a href="https://ai.google.dev/gemma/docs/core" target="_blank">Documentation</a>
-    <br>
-    <b>License</b>: <a href="https://ai.google.dev/gemma/docs/gemma_4_license" target="_blank">Apache 2.0</a> | <b>Authors</b>: <a href="https://deepmind.google/models/gemma/" target="_blank">Google DeepMind</a>
-</p>
+| 路径 | 内容 | 建议用途 |
+| --- | --- | --- |
+| [`Google-Gemma4开发者代理竞赛_规则概览_中文.pdf`](<Google-Gemma4开发者代理竞赛_规则概览_中文.pdf>) | 竞赛规则的中文整理 | 先了解提交形式、评估与限制 |
+| [`Google-Gemma4开发者代理竞赛_数据集介绍_中文.pdf`](<Google-Gemma4开发者代理竞赛_数据集介绍_中文.pdf>) | 竞赛数据集介绍 | 了解任务数据和字段背景 |
+| [`Gemma4_智能体研究学习资源与问题汇总.pdf`](<Gemma4_智能体研究学习资源与问题汇总.pdf>)、[`Gemma4_Developer_Agent_上一轮问题与回答.pdf`](<Gemma4_Developer_Agent_上一轮问题与回答.pdf>) | 学习资源、问题与答复的整理材料 | 查阅竞赛研究过程中的背景问题 |
+| [`notebook/`](notebook/) | 入门、基线、单/多智能体、Prompt/Skills、预算和本地评估等 Notebook | 阅读实验流程与版本演进；通常也是理解实验配置最直接的入口 |
+| [`gemma-4-developer-agent/`](gemma-4-developer-agent/) | 评测说明、任务/代码图数据、Agent 配置、适配器和运行脚本 | 查看 Agent 如何声明、运行、验证和打包 |
+| [`log/`](log/) | 已跟踪的 Kaggle 运行快照及部分归档 ZIP | 对照历史运行产物、指标和提交包；不是唯一配置来源 |
+| [`对话记录_Prompt哈希与配置修改过程.md`](<对话记录_Prompt哈希与配置修改过程.md>) | Prompt 与配置修改过程、验证记录和哈希 | 追踪若干修改的来龙去脉；注意它是历史记录，不一定代表当前所有文件状态 |
+| [`.gitattributes`](.gitattributes) | Git 换行符与二进制文件属性设置 | 了解为何技能文件要求 LF，以及权重/PDF/ZIP 如何标记 |
 
-> [!Note]
-> This model card is for the new versions of the Gemma 4 family optimized with Quantization-Aware Training (QAT), which allows preserving similar quality to bfloat16 while dramatically reducing the memory requirements to load the model.
-> Four versions of the QAT checkpoints are available:
-> * **Unquantized QAT checkpoints** (Q4_0): Half-precision weights extracted from the QAT pipeline, ideal for custom downstream compilation and research. Available for Gemma 4 E2B, E4B, 12B, 26B A4B, and 31B, and their drafter models.
-> * **GGUF** (Q4_0): Ready-to-deploy formats for broad ecosystem compatibility. Available for Gemma 4 E2B, E4B, 12B, 26B A4B, and 31B.
-> * **Mobile-optimized** (wNa8o8): A custom schema engineered explicitly for mobile hardware efficiency. It features targeted 2-bit decoding layers, optimized KV caches, and static activations to maximize VRAM savings. Available for Gemma 4 E2B and E4B.
-> * **Compressed Tensors** (w4a16): QAT checkpoints serialized in the compressed-tensors format for native, optimized inference with vLLM. Available for Gemma 4 E2B, E4B, 12B, and 31B. 
+## 二、建议阅读顺序
 
-Gemma is a family of open models built by Google DeepMind. Gemma 4 models are multimodal, handling text and image input (with audio supported on E2B, E4B, and 12B) and generating text output. This release includes open-weights models in both pre-trained and instruction-tuned variants. Gemma 4 features a context window of up to 256K tokens and maintains multilingual support in over 140 languages. 
+1. **先读竞赛规则和数据集说明**：从上表的规则概览、数据集介绍开始，建立任务和提交的基本概念。
+2. **再读评测机制**：[`gemma-4-developer-agent/HARNESS_README.md`](gemma-4-developer-agent/HARNESS_README.md) 是仓库里最完整的技术说明，覆盖提交目录约定、评估生命周期、Agent 工具、预算、Patch 提取及验证。
+3. **看一个端到端 Notebook**：可以从 [`notebook/gemma-4-walkthrough-first-submission.ipynb`](notebook/gemma-4-walkthrough-first-submission.ipynb) 或 [`notebook/gemma-eda-baseline-for-a-start-lb-top-1.ipynb`](notebook/gemma-eda-baseline-for-a-start-lb-top-1.ipynb) 入手。
+4. **理解当前仓库中的单智能体方案**：阅读 [`notebook/getting-started-gemma-4-developer-agent-single-age-prompt-improved-skills.ipynb`](notebook/getting-started-gemma-4-developer-agent-single-age-prompt-improved-skills.ipynb)，再对照 `single_agent_submission/` 和 `single_agent_scripts/`。
+5. **最后看历史实验**：在 `notebook/` 中比较不同配置，在 `log/` 中查看对应运行快照；不要把历史输出里的 ZIP 自动当作当前推荐提交版本。
 
-Featuring both Dense and Mixture-of-Experts (MoE) architectures, Gemma 4 is well-suited for tasks like text generation, coding, and reasoning. The models are available in five distinct sizes: **E2B**, **E4B**, **12B**, **26B A4B**, and **31B**. Their diverse sizes make them deployable in environments ranging from high-end phones to laptops and servers, democratizing access to state-of-the-art AI.
+## 三、竞赛 Agent 工程目录
 
-Gemma 4 introduces key **capability and architectural advancements**:
+### 3.1 评测说明与数据
 
-* **Reasoning** – All models in the family are designed as highly capable reasoners, with configurable thinking modes.
+- [`HARNESS_README.md`](gemma-4-developer-agent/HARNESS_README.md)：评测 Harness 的技术指南。重点章节包括声明式 Agent 配置、单/多阶段评估过程、内置工具、时间/调用预算、Patch 提取，以及第二阶段测试验证。
+- [`tasks.jsonl`](gemma-4-developer-agent/tasks.jsonl)：按 JSON Lines 保存任务记录；每行对应一个实例，包含实例标识、仓库/版本等任务信息以及相应任务字段，可用于理解评测任务的组织方式。
+- [`graphs/`](gemma-4-developer-agent/graphs/)：预先生成的代码图 JSON 数据，文件名通常带仓库和版本哈希。它们对应代码结构/关系信息，供代码图检索类流程参考；不是 Agent 的普通 Prompt 文件。
 
-* **Extended Multimodalities** – Processes Text, Image with variable aspect ratio and resolution support (all models), Video, and Audio (featured natively on the E2B, E4B, and 12B models).
+### 3.2 两种 Agent 提交配置
 
-* **Diverse & Efficient Architectures** – Offers Dense and Mixture-of-Experts (MoE) variants of different sizes for scalable deployment.
+| 目录 | 方案 | 主要内容 |
+| --- | --- | --- |
+| [`single_agent_submission/`](gemma-4-developer-agent/single_agent_submission/) | 单智能体 | 根 Agent 的 YAML、采样与评估配置、`main_lora` 适配器，以及 `task-brief`、`python-edit-verify`、`patch-review` 三个声明式 Skills。 |
+| [`multi_agent_submission/`](gemma-4-developer-agent/multi_agent_submission/) | 主 Agent + 分析子 Agent | 主 Agent 和 `code_analyzer` 子 Agent 的 YAML、采样与评估配置，以及 `main_lora`、`tool_lora` 适配器。 |
 
-* **Optimized for On-Device** – Smaller models are specifically designed for efficient local execution on laptops and mobile devices.
+两种配置目录中的 `.yaml` 文件负责声明模型别名、工具、指令引用、采样参数和评估预算；`.safetensors` 是 LoRA 权重文件，旁边的 `adapter_config.json` 保存适配器元数据。配置结构和 Harness 限制以 `HARNESS_README.md` 为准。
 
-* **Increased Context Window** – The small models feature a 128K context window, while the medium models support 256K.
+> **克隆后复现前请先检查 Prompt 引用。** 当前已跟踪的单智能体和多智能体 YAML 使用 `!include` 引用 Prompt 文件，但这些被引用的目标文件不在当前 Git 已跟踪文件中，因此不能仅凭这两个提交配置目录就假定配置完整、可以直接打包运行。Notebook 与历史日志可帮助理解实验版本，但实际复现时必须确保所需 include 文件已纳入自己的提交内容。
 
-* **Enhanced Coding & Agentic Capabilities** – Achieves notable improvements in coding benchmarks alongside native function-calling support, powering highly capable autonomous agents.
+### 3.3 Python 运行脚本
 
-* **Native System Prompt Support** – Gemma 4 introduces native support for the `system` role, enabling more structured and controllable conversations.
+仓库保留两套脚本，分别服务于多智能体和单智能体实验：
 
-## **Models Overview**
+| 路径 | 主要脚本职责 |
+| --- | --- |
+| [`multi_agent_scripts/`](gemma-4-developer-agent/multi_agent_scripts/) | 准备运行环境、检查代码图、启动 vLLM、运行评估、打包提交；`run_pipeline.py` 负责串联工作流。具体说明见 [`multi_agent_scripts/README.md`](gemma-4-developer-agent/multi_agent_scripts/README.md)。 |
+| [`single_agent_scripts/`](gemma-4-developer-agent/single_agent_scripts/) | 准备环境、启动服务、运行 Phase 1/Phase 2 评估、保留轨迹与诊断信息并打包；具体说明见 [`single_agent_scripts/README.md`](gemma-4-developer-agent/single_agent_scripts/README.md)。 |
 
-Gemma 4 models are designed to deliver frontier-level performance at each size, targeting deployment scenarios from mobile and edge devices (E2B, E4B) to consumer GPUs and workstations (12B, 26B A4B, 31B). They are well-suited for reasoning, agentic workflows, coding, and multimodal understanding.
+这两套脚本主要负责把配置、模型服务、评估和 ZIP 打包串起来；它们并不替代竞赛 Harness。完整推理需要相应的 Python 包、竞赛数据/运行时和受支持的硬件。第一次阅读时建议先看脚本目录自己的 README，再决定是否在目标环境执行。
 
-The models employ a hybrid attention mechanism that interleaves local sliding window attention with full global attention, ensuring the final layer is always global. This hybrid design delivers the processing speed and low memory footprint of a lightweight model without sacrificing the deep awareness required for complex, long-context tasks. To optimize memory for long contexts, global layers feature unified Keys and Values, and apply Proportional RoPE (p-RoPE). 
+## 四、Notebook 索引
 
-### Dense Models
+`notebook/` 中有多个实验分支和历史版本。文件名相似的 Notebook 往往代表不同时间点或配置消融；对照时应以 Notebook 内的配置单元和输出为准，不要只根据文件名推断最终参数。
 
-| Property | E2B | E4B | 12B Unified | 31B Dense |
-| :---- | :---- | :---- | :---- | :---- |
-| **Total Parameters** | 2.3B effective <br> (5.1B with embeddings) | 4.5B effective <br> (8B with embeddings) | 11.95B | 30.7B |
-| **Layers** | 35 | 42 | 48 | 60 |
-| **Sliding Window** | 512 tokens | 512 tokens | 1024 tokens | 1024 tokens |
-| **Context Length** | 128K tokens | 128K tokens | 256K tokens  | 256K tokens  |
-| **Vocabulary Size** | 262K | 262K | 262K | 262K |
-| **Supported Modalities** | Text, Image, Audio | Text, Image, Audio | Text, Image, Audio | Text, Image |
-| **Vision Encoder Parameters** | *~150M* | *~150M* | - | *~550M* |
-| **Audio Encoder Parameters** | *~300M* | *~300M* | - | No Audio |
+### 4.1 入门、基线与配置变体
 
-The "E" in E2B and E4B stands for "effective" parameters. The smaller models incorporate Per-Layer Embeddings (PLE) to maximize parameter efficiency in on-device deployments. Rather than adding more layers or parameters to the model, PLE gives each decoder layer its own small embedding for every token. These embedding tables are large but are only used for quick lookups, which is why the effective parameter count is much smaller than the total.
+| Notebook | 主要用途 |
+| --- | --- |
+| [`getting-started-gemma-4-developer-agent.ipynb`](notebook/getting-started-gemma-4-developer-agent.ipynb) | Developer Agent 入门基线 Notebook，适合先了解原始流程。 |
+| [`getting-started-gemma-4-developer-agent_100.ipynb`](notebook/getting-started-gemma-4-developer-agent_100.ipynb) | 以较高工具调用预算为特征的基线变体。 |
+| [`getting-started-gemma-4-developer-agent_100_no_lora.ipynb`](notebook/getting-started-gemma-4-developer-agent_100_no_lora.ipynb) | 文件名所示的无 LoRA 配置变体，可与带适配器版本对照。 |
+| [`getting-started-gemma-4-developer-agent-100-no-lor.ipynb`](notebook/getting-started-gemma-4-developer-agent-100-no-lor.ipynb) | 另一份 100/no-LoRA 命名的入门实验 Notebook；文件名拼写为仓库中的原名。 |
+| [`getting-started-gemma-4-developer-agent-single-age.ipynb`](notebook/getting-started-gemma-4-developer-agent-single-age.ipynb) | 单智能体路线的入门版本。 |
+| [`getting-started-gemma-4-developer-agent-single-age-modified.ipynb`](notebook/getting-started-gemma-4-developer-agent-single-age-modified.ipynb) | 上述单智能体路线的修改版本。 |
+| [`getting-started-gemma-4-developer-agent_single_agent_100_no_lora.ipynb`](notebook/getting-started-gemma-4-developer-agent_single_agent_100_no_lora.ipynb) | 标题说明为单 Agent、无代码图工具、无 LoRA 的变体。 |
+| [`gemma-4-walkthrough-first-submission.ipynb`](notebook/gemma-4-walkthrough-first-submission.ipynb) | 首次提交流程与竞赛社区经验整理，可作为端到端入门材料。 |
+| [`gemma-eda-baseline-for-a-start-lb-top-1-before.ipynb`](notebook/gemma-eda-baseline-for-a-start-lb-top-1-before.ipynb) | EDA / 基线 Notebook 的较早版本。 |
+| [`gemma-eda-baseline-for-a-start-lb-top-1.ipynb`](notebook/gemma-eda-baseline-for-a-start-lb-top-1.ipynb) | 更新后的 EDA → 定位 → Agent → 提交包基线流程。 |
 
-The "Unified" in Gemma 4 12B Unified refers to its encoder-free architecture. Other Gemma 4 models use dedicated encoders to process multimodal data before passing it to the LLM. Gemma 4 12B eliminates these encoders entirely, projecting raw image patches and audio waveforms directly into the LLM's embedding space through lightweight linear layers. This unified approach means all modalities flow straight into a single decoder-only transformer, reducing multimodal latency and allowing the entire model to be fine-tuned in one pass.
+### 4.2 Prompt、Skills 与策略迭代
 
-### Mixture-of-Experts (MoE) Model
+| Notebook | 主要用途 |
+| --- | --- |
+| [`getting-started-gemma-4-developer-agent-single-age-prompt-improved.ipynb`](notebook/getting-started-gemma-4-developer-agent-single-age-prompt-improved.ipynb) | 单智能体 Prompt 改进实验。 |
+| [`getting-started-gemma-4-developer-agent-single-age-prompt-improved-skills.ipynb`](notebook/getting-started-gemma-4-developer-agent-single-age-prompt-improved-skills.ipynb) | 在 Prompt 改进基础上加入 Skills 的实验版本；与 `single_agent_submission/` 和单智能体脚本 README 对照阅读。 |
+| [`getting-started-gemma-4-developer-agent-single-age-prompt-improved-skills_before_protocol_fix.ipynb`](notebook/getting-started-gemma-4-developer-agent-single-age-prompt-improved-skills_before_protocol_fix.ipynb) | 协议修正前的历史版本，用于比较修正前后。 |
+| [`getting-started-gemma-4-developer-agent-single-age-prompt-improved-skills.bak_20261015_230240.ipynb`](notebook/getting-started-gemma-4-developer-agent-single-age-prompt-improved-skills.bak_20261015_230240.ipynb)、[`getting-started-gemma-4-developer-agent-single-age-prompt-improved-skills.bak_20261016_002103.ipynb`](notebook/getting-started-gemma-4-developer-agent-single-age-prompt-improved-skills.bak_20261016_002103.ipynb)、[`getting-started-gemma-4-developer-agent-single-age-prompt-improved-skills.bak_20261016_010403.ipynb`](notebook/getting-started-gemma-4-developer-agent-single-age-prompt-improved-skills.bak_20261016_010403.ipynb) | 按时间保存的 Skills 实验备份。它们是比较用的历史快照，不应仅因时间较新就视为当前主版本。 |
+| [`black-cat-swe-agent-pack-instinct.ipynb`](notebook/black-cat-swe-agent-pack-instinct.ipynb) | 以小步定位、最小修复和验证为核心的 Agent 策略/打包实验。 |
+| [`gemma-gemini-the-ultimate-duo.ipynb`](notebook/gemma-gemini-the-ultimate-duo.ipynb) | 围绕 Gemma 与 Gemini 组合策略、任务筛选和配对评估的实验分析。 |
 
-| Property | 26B A4B MoE |
-| :---- | :---- |
-| **Total Parameters** | 25.2B |
-| **Active Parameters** | 3.8B |
-| **Layers** | 30 |
-| **Sliding Window** | 1024 tokens |
-| **Context Length** | 256K tokens |
-| **Vocabulary Size** | 262K |
-| **Expert Count** | 8 active / 128 total and 1 shared |
-| **Supported Modalities** | Text, Image |
-| **Vision Encoder Parameters** | *~550M* |
+### 4.3 预算、Harness 与运行机制验证
 
-The "A" in 26B A4B stands for "active parameters" in contrast to the total number of parameters the model contains. By only activating a 4B subset of parameters during inference, the Mixture-of-Experts model runs much faster than its 26B total might suggest. This makes it an excellent choice for fast inference compared to the dense 31B model since it runs almost as fast as a 4B-parameter model.
+| Notebook | 主要用途 |
+| --- | --- |
+| [`gemma-4-agent-budget-fit-single-agent.ipynb`](notebook/gemma-4-agent-budget-fit-single-agent.ipynb) | 根据测量结果讨论单智能体的任务时间与工具调用预算；里面的数值属于该实验版本，不等于所有提交都适用的固定规则。 |
+| [`gemma-4-agent-run-the-real-evaluator-locally.ipynb`](notebook/gemma-4-agent-run-the-real-evaluator-locally.ipynb) | 使用真实评估器进行本地沙箱/循环诊断，观察工具执行和超时等问题。 |
+| [`verify-adk-vllm-served-prompt.ipynb`](notebook/verify-adk-vllm-served-prompt.ipynb) | 针对 ADK 到 vLLM 的 Prompt/推理字段传递路径做证据型验证。 |
 
-## **Benchmark Results** 
+## 五、历史运行产物：`log/`
 
-These models were evaluated against a large collection of different datasets and metrics to cover different aspects of text generation. Evaluation results marked in the table are for instruction-tuned models.
+`log/` 归档了已跟踪的 Kaggle 实验快照，按目录名可分为以下几组：
 
-|  | Gemma 4  31B | Gemma 4  26B A4B | Gemma 4 12B Unified | Gemma 4  E4B | Gemma 4  E2B | Gemma 3  27B (no think) |
-| :---- | :---- | :---- | :---- | :---- | :---- | :---- |
-| MMLU Pro | 85.2% | 82.6% | 77.2% | 69.4% | 60.0% | 67.6% |
-| AIME 2026 no tools | 89.2% | 88.3% | 77.5% | 42.5% | 37.5% | 20.8% |
-| LiveCodeBench v6 | 80.0% | 77.1% | 72.0% | 52.0% | 44.0% | 29.1% |
-| Codeforces ELO | 2150 | 1718 | 1659 | 940 | 633 | 110 |
-| GPQA Diamond | 84.3% | 82.3% | 78.8% | 58.6% | 43.4% | 42.4% |
-| Tau2 (average over 3) | 76.9% | 68.2% | 69.0% | 42.2% | 24.5% | 16.2% |
-| HLE no tools | 19.5% | 8.7% | 5.2% | - | - | - |
-| HLE with search | 26.5% | 17.2% | - | - | - | - |
-| BigBench Extra Hard | 74.4% | 64.8% | 53.0% | 33.1% | 21.9% | 19.3% |
-| MMMLU | 88.4% | 86.3% | 83.4% | 76.6% | 67.4% | 70.7% |
-| **Vision** |  |  |  |  |  |  |
-| MMMU Pro | 76.9% | 73.8% | 69.1% | 52.6% | 44.2% | 49.7% |
-| OmniDocBench 1.5 (average edit distance, lower is better) | 0.131 | 0.149 | 0.164 | 0.181 | 0.290 | 0.365 |
-| MATH-Vision | 85.6% | 82.4% | 79.7% | 59.5% | 52.4% | 46.0% |
-| MedXPertQA MM | 61.3% | 58.1% | 48.7% | 28.7% | 23.5% | - |
-| **Audio** |  |  |  |  |  |  |
-| CoVoST | - | - | 38.5<sup>*</sup> | 35.54 | 33.47 | - |
-| FLEURS (lower is better) | - | - | 0.069<sup>*</sup> | 0.08 | 0.09 | - |
-| **Long Context** |  |  |  |  |  |  |
-| MRCR v2 8 needle 128k (average) | 66.4% | 44.1%  | 43.4% | 25.4% | 19.1% | 13.5% |
+- 入门基线：`log/getting-started-gemma-4-developer-agent_output/`、`log/getting-started-gemma-4-developer-agent_output_100/`、`log/getting-started-gemma-4-developer-agent_output_100_no_lora/`。
+- 单智能体无 LoRA 及修改版：`log/getting-started-gemma-4-developer-single-agent_output_100_no_lora/`、`log/getting-started-gemma-4-developer-single-agent_output_100_no_lora_modified/`。
+- Prompt 改进版：`log/getting-started-gemma-4-developer-single-agent_output_prompt_improved/`、`log/getting-started-gemma-4-developer-single-agent_output_prompt_improved10.13/`。
+- Skills 迭代版：`log/getting-started-gemma-4-developer-single-agent_skill/`、`log/getting-started-gemma-4-developer-single-agent_skill-(2)/`、`log/getting-started-gemma-4-developer-single-agent_skill-(3)/`、`log/getting-started-gemma-4-developer-single-agent_skill-(4)/`、`log/getting-started-gemma-4-developer-single-agent_skill-10.15/`。其中 `(3)` 和 `(4)` 还各有一个同名 ZIP 归档。
 
-<sup>*</sup>Excluding Chinese language.
+每个快照可能包含 Kaggle 工作目录中的 Notebook 副本、`sample_submission`、评估结果/状态记录或 `submission.zip`；不同实验保存的文件并不完全相同。它们适合用于复盘“某次运行产出了什么”，但要确认 Agent 的设计和配置，应回到对应 Notebook 与 `*_submission/` 配置查看。
 
-## **Core Capabilities**
+## 六、复现与阅读时的注意事项
 
-Gemma 4 models handle a broad range of tasks across text, vision, and audio. Key capabilities include:
+1. **先分清源码、配置和输出。** `.py` 是运行脚本源码；`*_submission/` 是声明式 Agent 配置；Notebook 记录实验流程；`log/` 是运行快照。
+2. **检查配置引用是否齐全。** YAML 中的 `!include` 路径必须在最终提交目录中存在。当前仓库跟踪的 Agent 配置引用了未跟踪的 Prompt 目标文件，见上文提醒。
+3. **确认执行环境。** 模型服务、竞赛包、GPU、模型目录和数据路径都可能由 Kaggle 环境提供；本地打开 Notebook 不代表完整评估可以在普通电脑直接运行。
+4. **谨慎比较历史参数。** 时间、工具调用、采样、Adapter 和 Prompt 在不同实验版本中会变化；应以要复现的那份 Notebook/配置为准。
+5. **关注换行符要求。** [`.gitattributes`](.gitattributes) 将文本文件规范为 LF，并把 `.safetensors`、`.zip`、`.pdf` 等标记为二进制文件；这对技能 YAML frontmatter 和提交包内容尤其重要。
+6. **`.pyc` 不是源码。** 仓库中有少量已跟踪的 `__pycache__/*.pyc` 缓存；阅读或修改时应以相应 `.py` 文件为准。
 
-* **Thinking** – Built-in reasoning mode that lets the model think step-by-step before answering.
-* **Long Context** – Context windows of up to 128K tokens (E2B/E4B) and 256K tokens (12B, 26B A4B/31B).
-* **Image Understanding** – Object detection, Document/PDF parsing, screen and UI understanding, chart comprehension, OCR (including multilingual), handwriting recognition, and pointing. Images can be processed at variable aspect ratios and resolutions.
-* **Video Understanding** – Analyze video by processing sequences of frames.
-* **Interleaved Multimodal Input** – Freely mix text and images in any order within a single prompt.
-* **Function Calling** – Native support for structured tool use, enabling agentic workflows.
-* **Coding** – Code generation, completion, and correction.
-* **Multilingual** – Out-of-the-box support for 35+ languages, pre-trained on 140+ languages.
-* **Audio** (E2B, E4B, and 12B only) – Automatic speech recognition (ASR) and speech-to-translated-text translation across multiple languages.
-
-
-## Getting Started
-
-You can use all Gemma 4 models with the latest version of Transformers. To get started, install the necessary dependencies in your environment:
-
-`pip install -U transformers torch accelerate`
-
-Once you have everything installed, you can proceed to load the model with the code below:
-
-```python
-from transformers import AutoProcessor, AutoModelForMultimodalLM
-
-MODEL_ID = "google/gemma-4-12B-it"
-
-# Load model
-processor = AutoProcessor.from_pretrained(MODEL_ID)
-model = AutoModelForMultimodalLM.from_pretrained(
-    MODEL_ID,
-    dtype="auto",
-    device_map="auto"
-)
-```
-
-Once the model is loaded, you can start generating output:
-
-```python
-# Prompt
-messages = [
-    {"role": "system", "content": "You are a helpful assistant."},
-    {"role": "user", "content": "Write a short joke about saving RAM."},
-]
-
-# Process input
-inputs = processor.apply_chat_template(
-    messages,
-    tokenize=True,
-    return_dict=True,
-    return_tensors="pt",
-    add_generation_prompt=True,
-    enable_thinking=False
-).to(model.device)
-input_len = inputs["input_ids"].shape[-1]
-
-# Generate output
-outputs = model.generate(**inputs, max_new_tokens=1024)
-response = processor.decode(outputs[0][input_len:], skip_special_tokens=False)
-
-# Parse output
-processor.parse_response(response)
-```
-
-To enable reasoning, set `enable_thinking=True` and the `parse_response` function will take care of parsing the thinking output.
-
-Below, you will also find snippets for processing audio (E2B, E4B, 12B only), images, and video alongside text:
-
-<details>
-<summary>Code for processing Audio</summary>
-
-Make sure to install the following packages:
-
-`pip install -U transformers torch torchvision librosa accelerate`
-
-You can then load the model with the code below:
-
-```python
-from transformers import AutoProcessor, AutoModelForMultimodalLM
-
-MODEL_ID = "google/gemma-4-12B-it"
-
-# Load model
-processor = AutoProcessor.from_pretrained(MODEL_ID)
-model = AutoModelForMultimodalLM.from_pretrained(
-    MODEL_ID, 
-    dtype="auto", 
-    device_map="auto"
-)
-```
-
-Once the model is loaded, you can start generating output by directly referencing the audio URL in the prompt:
-
-
-```python
-# Prompt - add audio after text
-messages = [
-    {
-        "role": "user",
-        "content": [
-            {"type": "text", "text": "Transcribe the following speech segment in its original language. Follow these specific instructions for formatting the answer:\n* Only output the transcription, with no newlines.\n* When transcribing numbers, write the digits, i.e. write 1.7 and not one point seven, and write 3 instead of three."},
-            {"type": "audio", "audio": "https://raw.githubusercontent.com/google-gemma/cookbook/refs/heads/main/apps/sample-data/journal1.wav"},
-        ]
-    }
-]
-
-# Process input
-inputs = processor.apply_chat_template(
-    messages,
-    tokenize=True,
-    return_dict=True,
-    return_tensors="pt",
-    add_generation_prompt=True,
-).to(model.device)
-input_len = inputs["input_ids"].shape[-1]
-
-# Generate output
-outputs = model.generate(**inputs, max_new_tokens=512)
-response = processor.decode(outputs[0][input_len:], skip_special_tokens=False)
-
-# Parse output
-processor.parse_response(response)
-```
-
-</details>
-
-<details>
-<summary>Code for processing Images</summary>
-
-Make sure to install the following packages:
-
-
-`pip install -U transformers torch torchvision accelerate`
-
-You can then load the model with the code below:
-
-```python
-from transformers import AutoProcessor, AutoModelForMultimodalLM
-
-MODEL_ID = "google/gemma-4-12B-it"
-
-# Load model
-processor = AutoProcessor.from_pretrained(MODEL_ID)
-model = AutoModelForMultimodalLM.from_pretrained(
-    MODEL_ID, 
-    dtype="auto", 
-    device_map="auto"
-)
-```
-
-Once the model is loaded, you can start generating output by directly referencing the image URL in the prompt:
-
-
-```python
-# Prompt - add image before text
-messages = [
-    {
-        "role": "user", "content": [
-            {"type": "image", "url": "https://raw.githubusercontent.com/google-gemma/cookbook/refs/heads/main/apps/sample-data/GoldenGate.png"},
-            {"type": "text", "text": "What is shown in this image?"}
-        ]
-    }
-]
-
-# Process input
-inputs = processor.apply_chat_template(
-    messages,
-    tokenize=True,
-    return_dict=True,
-    return_tensors="pt",
-    add_generation_prompt=True,
-).to(model.device)
-input_len = inputs["input_ids"].shape[-1]
-
-# Generate output
-outputs = model.generate(**inputs, max_new_tokens=512)
-response = processor.decode(outputs[0][input_len:], skip_special_tokens=False)
-
-# Parse output
-processor.parse_response(response)
-```
-
-</details>
-
-
-<details>
-<summary>Code for processing Videos</summary>
-
-Make sure to install the following packages:
-
-`pip install -U transformers torch torchvision librosa accelerate`
-
-You can then load the model with the code below:
-
-```python
-from transformers import AutoProcessor, AutoModelForMultimodalLM
-
-MODEL_ID = "google/gemma-4-12B-it"
-
-# Load model
-processor = AutoProcessor.from_pretrained(MODEL_ID)
-model = AutoModelForMultimodalLM.from_pretrained(
-    MODEL_ID, 
-    dtype="auto", 
-    device_map="auto"
-)
-```
-
-Once the model is loaded, you can start generating output by directly referencing the video URL in the prompt:
-
-
-```python
-# Prompt - add video before text
-messages = [
-    {
-        'role': 'user',
-        'content': [
-            {"type": "video", "video": "https://github.com/bebechien/gemma/raw/refs/heads/main/videos/ForBiggerBlazes.mp4"},
-            {'type': 'text', 'text': 'Describe this video.'}
-        ]
-    }
-]
-
-# Process input
-inputs = processor.apply_chat_template(
-    messages,
-    tokenize=True,
-    return_dict=True,
-    return_tensors="pt",
-    add_generation_prompt=True,
-).to(model.device)
-input_len = inputs["input_ids"].shape[-1]
-
-# Generate output
-outputs = model.generate(**inputs, max_new_tokens=512)
-response = processor.decode(outputs[0][input_len:], skip_special_tokens=False)
-
-# Parse output
-processor.parse_response(response)
-```
-
-</details>
-
-
-
-## **Best Practices**
-
-For the best performance, use these configurations and best practices:
-
-### 1. Sampling Parameters
-
-Use the following standardized sampling configuration across all use cases:
-
-* `temperature=1.0`  
-* `top_p=0.95`  
-* `top_k=64`
-
-### 2. Thinking Mode Configuration
-
-Compared to Gemma 3, the models use standard `system`, `assistant`, and `user` roles. To properly manage the thinking process, use the following control tokens:
-
-* **Trigger Thinking:** Thinking is enabled by including the `<|think|>` token at the start of the system prompt. To disable thinking, remove the token.   
-* **Standard Generation:** When thinking is enabled, the model will output its internal reasoning followed by the final answer using this structure:  
-  `<|channel>thought\n`**[Internal reasoning]**`<channel|>`  
-* **Disabled Thinking Behavior:** For all models except for the E2B and E4B variants, if thinking is disabled, the model will still generate the tags but with an empty thought block:  
-  `<|channel>thought\n<channel|>`**[Final answer]**
-
-> [!Note]
-> Note that many libraries like Transformers and llama.cpp handle the complexities of the chat template for you.
-
-### 3. Multi-Turn Conversations
-
-* **No Thinking Content in History**: In multi-turn conversations, the historical model output should only include the final response. Thoughts from previous model turns must *not be added* before the next user turn begins.
-
-### 4. Modality order
-
-For optimal performance with multimodal inputs, place:
-
-* Image content **before** the text in your prompt.
-* Audio content **after** the text in your prompt.
-
-### 5. Variable Image Resolution
-
-Aside from variable aspect ratios, Gemma 4 supports variable image resolution through a configurable visual token budget, which controls how many tokens are used to represent an image. A higher token budget preserves more visual detail at the cost of additional compute, while a lower budget enables faster inference for tasks that don't require fine-grained understanding.
-
-* The supported token budgets are: **70**, **140**, **280**, **560**, and **1120**.  
-  * Use *lower budgets* for classification, captioning, or video understanding, where faster inference and processing many frames outweigh fine-grained detail.   
-  * Use *higher budgets* for tasks like OCR, document parsing, or reading small text.
-
-### 6. Audio
-
-Use the following prompt structures for audio processing:
-
-* **Audio Speech Recognition (ASR)**
-
-```text
-Transcribe the following speech segment in {LANGUAGE} into {LANGUAGE} text.
-
-Follow these specific instructions for formatting the answer:
-* Only output the transcription, with no newlines.
-* When transcribing numbers, write the digits, i.e. write 1.7 and not one point seven, and write 3 instead of three.
-```
-
-* **Automatic Speech Translation (AST)**
-
-```text
-Transcribe the following speech segment in {SOURCE_LANGUAGE}, then translate it into {TARGET_LANGUAGE}.
-When formatting the answer, first output the transcription in {SOURCE_LANGUAGE}, then one newline, then output the string '{TARGET_LANGUAGE}: ', then the translation in {TARGET_LANGUAGE}.
-```
-
-### 7. Audio and Video Length
-
-All models support image inputs and can process videos as frames whereas the E2B, E4B, and 12B models also support audio inputs. Audio supports a maximum length of 30 seconds. Video supports a maximum of 60 seconds assuming the images are processed at one frame per second.
-
-## **Model Data**
-
-Data used for model training and how the data was processed.
-
-### **Training Dataset**
-
-Our pre-training dataset is a large-scale, diverse collection of data encompassing a wide range of domains and modalities, which includes web documents, code, images, audio, with a cutoff date of January 2025. Here are the key components:
-
-* **Web Documents**: A diverse collection of web text ensures the model is exposed to a broad range of linguistic styles, topics, and vocabulary. The training dataset includes content in over 140 languages.  
-* **Code**: Exposing the model to code helps it to learn the syntax and patterns of programming languages, which improves its ability to generate code and understand code-related questions.  
-* **Mathematics**: Training on mathematical text helps the model learn logical reasoning, symbolic representation, and to address mathematical queries.  
-* **Images**: A wide range of images enables the model to perform image analysis and visual data extraction tasks.
-
-The combination of these diverse data sources is crucial for training a powerful multimodal model that can handle a wide variety of different tasks and data formats.
-
-### **Data Preprocessing**
-
-Here are the key data cleaning and filtering methods applied to the training data:
-
-* **CSAM Filtering**: Rigorous CSAM (Child Sexual Abuse Material) filtering was applied at multiple stages in the data preparation process to ensure the exclusion of harmful and illegal content.  
-* **Sensitive Data Filtering**: As part of making Gemma pre-trained models safe and reliable, automated techniques were used to filter out certain personal information and other sensitive data from training sets.  
-* **Additional methods**: Filtering based on content quality and safety in line with [our policies](https://ai.google/static/documents/ai-responsibility-update-published-february-2025.pdf).
-
-## **Ethics and Safety**
-
-As open models become central to enterprise infrastructure, provenance and security are paramount. Developed by Google DeepMind, Gemma 4 undergoes the same rigorous safety evaluations as our proprietary Gemini models. 
-
-### **Evaluation Approach**
-
-Gemma 4 models were developed in partnership with internal safety and responsible AI teams. A range of automated as well as human evaluations were conducted to help improve model safety. These evaluations align with [Google’s AI principles](https://ai.google/principles/), as well as safety policies, which aim to prevent our generative AI models from generating harmful content, including:
-
-* Content related to child sexual abuse material and exploitation   
-* Dangerous content (e.g., promoting suicide, or instructing in activities that could cause real-world harm)   
-* Sexually explicit content  
-* Hate speech (e.g., dehumanizing members of protected groups)   
-* Harassment (e.g., encouraging violence against people)
-
-### **Evaluation Results**
-
-For all areas of safety testing, we saw major improvements in all categories of content safety relative to previous Gemma models. Overall, Gemma 4 models significantly outperform Gemma 3 and 3n models in improving safety, while keeping unjustified refusals low. All testing was conducted without safety filters to evaluate the model capabilities and behaviors. For both text-to-text and image-to-text, and across all model sizes, the model produced minimal policy violations, and showed significant improvements over previous Gemma models' performance. 
-
-## **Usage and Limitations**
-
-These models have certain limitations that users should be aware of.
-
-### **Intended Usage**
-
-Multimodal models (capable of processing vision, language, and/or audio) have a wide range of applications across various industries and domains. The following list of potential uses is not comprehensive. The purpose of this list is to provide contextual information about the possible use-cases that the model creators considered as part of model training and development.
-
-* **Content Creation and Communication**  
-  * **Text Generation**: These models can be used to generate creative text formats such as poems, scripts, code, marketing copy, and email drafts.  
-  * **Chatbots and Conversational AI**: Power conversational interfaces for customer service, virtual assistants, or interactive applications.  
-  * **Text Summarization**: Generate concise summaries of a text corpus, research papers, or reports.  
-  * **Image Data Extraction**: These models can be used to extract, interpret, and summarize visual data for text communications.  
-  * **Audio Processing and Interaction**: The E2B, E4B, and 12B models can analyze and interpret audio inputs, enabling voice-driven interactions and transcriptions.  
-* **Research and Education**  
-  * **Natural Language Processing (NLP) and VLM Research**: These models can serve as a foundation for researchers to experiment with VLM and NLP techniques, develop algorithms, and contribute to the advancement of the field.  
-  * **Language Learning Tools**: Support interactive language learning experiences, aiding in grammar correction or providing writing practice.  
-  * **Knowledge Exploration**: Assist researchers in exploring large bodies of text by generating summaries or answering questions about specific topics.
-
-### **Limitations**
-
-* **Training Data**  
-  * The quality and diversity of the training data significantly influence the model's capabilities. Biases or gaps in the training data can lead to limitations in the model's responses.  
-  * The scope of the training dataset determines the subject areas the model can handle effectively.  
-* **Context and Task Complexity**  
-  * Models perform well on tasks that can be framed with clear prompts and instructions. Open-ended or highly complex tasks might be challenging.  
-  * A model's performance can be influenced by the amount of context provided (longer context generally leads to better outputs, up to a certain point).  
-* **Language Ambiguity and Nuance**  
-  * Natural language is inherently complex. Models might struggle to grasp subtle nuances, sarcasm, or figurative language.  
-* **Factual Accuracy**  
-  * Models generate responses based on information they learned from their training datasets, but they are not knowledge bases. They may generate incorrect or outdated factual statements.  
-* **Common Sense**  
-  * Models rely on statistical patterns in language. They might lack the ability to apply common sense reasoning in certain situations.
-
-### **Ethical Considerations and Risks**
-
-The development of vision-language models (VLMs) raises several ethical concerns. In creating an open model, we have carefully considered the following:
-
-* **Bias and Fairness**  
-  * VLMs trained on large-scale, real-world text and image data can reflect socio-cultural biases embedded in the training material. Gemma 4 models underwent careful scrutiny, input data pre-processing, and post-training evaluations as reported in this card to help mitigate the risk of these biases.  
-* **Misinformation and Misuse**  
-  * VLMs can be misused to generate text that is false, misleading, or harmful.  
-  * Guidelines are provided for responsible use with the model, see the [Responsible Generative AI Toolkit](https://ai.google.dev/responsible).  
-* **Transparency and Accountability**  
-  * This model card summarizes details on the models' architecture, capabilities, limitations, and evaluation processes.  
-  * A responsibly developed open model offers the opportunity to share innovation by making VLM technology accessible to developers and researchers across the AI ecosystem.
-
-**Risks identified and mitigations**:
-
-* **Generation of harmful content**: Mechanisms and guidelines for content safety are essential. Developers are encouraged to exercise caution and implement appropriate content safety safeguards based on their specific product policies and application use cases.  
-* **Misuse for malicious purposes**: Technical limitations and developer and end-user education can help mitigate against malicious applications of VLMs. Educational resources and reporting mechanisms for users to flag misuse are provided.   
-* **Privacy violations**: Models were trained on data filtered for removal of certain personal information and other sensitive data. Developers are encouraged to adhere to privacy regulations with privacy-preserving techniques.  
-* **Perpetuation of biases**: It's encouraged to perform continuous monitoring (using evaluation metrics, human review) and the exploration of de-biasing techniques during model training, fine-tuning, and other use cases.
-
-### **Benefits**
-
-At the time of release, this family of models provides high-performance open vision-language model implementations designed from the ground up for responsible AI development compared to similarly sized models.
+如果只想快速把握仓库主线：**规则/数据 PDF → `HARNESS_README.md` → 入门或 EDA Notebook → Skills 单智能体 Notebook → 对应配置和脚本 → `log/` 历史结果**。
