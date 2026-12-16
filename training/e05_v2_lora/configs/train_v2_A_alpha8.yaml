@@ -1,0 +1,29 @@
+schema_version: 2
+experiment: v2_pure_native_A_alpha8
+paths:
+  project_root: .
+  data_dir: ${E05_V2_DATA_DIR:-data}
+  training_model: ${E05_TRAIN_MODEL_DIR:-/data/models/gemma-4-31B-it-qat-q4_0-unquantized}
+  serving_model: ${E05_SERVE_MODEL_DIR:-/data/models/gemma-4-31b-it-qat-w4a16-ct}
+  output_dir: ${E05_V2_OUTPUT_DIR:-/data/e05/v2-pure-native/runs/A_alpha8}
+  system_prompt: prompts/system_e05_40c6m_v2.md
+training:
+  rank: 16
+  alpha: 8
+  layers: [30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59]
+  targets: [q_proj, o_proj, down_proj]
+  learning_rate: 0.00001
+  weight_decay: 0.01
+  epochs: 2
+  effective_batch: 8
+  warmup_ratio: 0.08
+  max_grad_norm: 1.0
+  seed: 42
+  attention_chunk: 512
+  gpu_count: 4
+  backend: auto
+  memory_fraction_limit: 0.90
+  # Export intermediate adapters at 0.5, 1.0, 1.5, 2.0 epochs for Gate 2 probe selection
+  snapshot_fractions: [0.5, 1.0, 1.5, 2.0]
+  use_sample_weights: true
+  selection_policy: gate2_offline_probes_manual_promote

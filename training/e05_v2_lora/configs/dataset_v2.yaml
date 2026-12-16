@@ -1,0 +1,39 @@
+schema_version: 2
+name: e05-v2-pure-native-plan1-modeB
+paths:
+  workspace_root: ../..
+  merged_candidates: ../../lora/e05-action-extraction-2026-11-25-merged/candidates.jsonl
+  raw_native_resolved: ../../tmp/e05_lora_training_v1/data/lora_native_resolved.jsonl
+  edit_reviews: ../../lora/e05-trajectory-collection/assets/lora_data/edit_reviews.jsonl
+  eval_task_ids: ../../lora/e05-trajectory-collection/assets/lora_data/operational_control_task_ids.txt
+  eval_tasks: ../../lora/e05-trajectory-collection/assets/lora_data/public_tasks.jsonl
+  tokenizer_json: ../../tmp/e05_lora_training_v1/data/tokenizer.json
+  chat_template: ../../lora/e05-trajectory-collection/.work/gemma-template/chat_template.jinja
+  tools_json: ../../lora/e05-action-extraction-2026-11-25-merged/rendering/tools.json
+  system_prompt: prompts/system_e05_40c6m_v2.md
+  output_dir: data
+data:
+  seed: 42
+  mode: B_full_native_103_with_merged_audit
+  strict_repo_disjoint_from_eval: true
+  max_context_tokens: 24576
+  max_final_thought_chars: 300
+  per_task_caps:
+    read_file: 3
+    run_command: 3
+    edit_file: 4          # edit_recovery actions are immune to cap and always preserved
+    submit_patch: 1
+    assistant_final: 1
+    total_per_task: 10
+  validation_repo_ratio: 0.16
+  sample_weights:
+    edit_recovery_missing_arg: 2.0
+    edit_recovery_match_fail: 2.0
+    edit_file: 1.5
+    read_file: 1.0
+    run_locate: 1.0
+    run_verify_strict: 1.0
+    run_verify_inline_py: 1.0
+    run_inspect: 0.75
+    submit_patch: 0.75
+    assistant_final: 0.5

@@ -1,0 +1,77 @@
+{
+  "competition": "Google - The Gemma 4 Developer Agent Competition",
+  "final_rank": "850 / 7142",
+  "top_percentile": "11.9%",
+  "total_unique_submissions": 42,
+  "scored_submissions": 26,
+  "timeout_submissions": 12,
+  "other_error_submissions": 4,
+  "key_milestones": [
+    {
+      "date": "2026-10-19",
+      "config": "Single Agent + 3 Skills (100 calls / 5.6 min)",
+      "public_lb": 0.1,
+      "private_lb": 0.1
+    },
+    {
+      "date": "2026-10-20",
+      "config": "Budget-Aligned Single Agent (Base, 28 calls / 8 min, call-12 edit)",
+      "public_lb": 0.15,
+      "private_lb": 0.18
+    },
+    {
+      "date": "2026-10-24",
+      "config": "Budget-Aware Agent v2 (Base)",
+      "public_lb": 0.13,
+      "private_lb": 0.15
+    },
+    {
+      "date": "2026-11-15",
+      "config": "Time-Budget Single Agent 0.18 (Base, 28 calls / 8 min, Final Primary)",
+      "public_lb": 0.18,
+      "private_lb": 0.17
+    },
+    {
+      "date": "2026-11-17",
+      "config": "Single Agent + main_lora r=16 (layers 30-59, 28 calls / 8 min)",
+      "public_lb": 0.17,
+      "private_lb": 0.13
+    },
+    {
+      "date": "2026-11-20",
+      "config": "Time-Budget Single Agent Variant (Base, 28 calls / 8 min)",
+      "public_lb": 0.15,
+      "private_lb": 0.18
+    },
+    {
+      "date": "2026-11-22",
+      "config": "Time-Budget Single Agent (Base, 28 calls / 6 min)",
+      "public_lb": 0.17,
+      "private_lb": 0.13
+    },
+    {
+      "date": "2026-11-22",
+      "config": "Single Agent + main_lora r=16 (24 calls / 8 min)",
+      "public_lb": 0.13,
+      "private_lb": 0.15
+    },
+    {
+      "date": "2026-11-27",
+      "config": "Single Agent (Base, 40 calls / 6 min)",
+      "public_lb": 0.12,
+      "private_lb": 0.15
+    },
+    {
+      "date": "2026-11-30",
+      "config": "Single Agent 0.18 + v2A LoRA (alpha=8, 28 calls)",
+      "public_lb": 0.15,
+      "private_lb": 0.12
+    },
+    {
+      "date": "2026-12-01",
+      "config": "Single Agent 0.18 + v2A LoRA (alpha=8, 28 calls / 6.8 min)",
+      "public_lb": 0.15,
+      "private_lb": 0.13
+    }
+  ]
+}

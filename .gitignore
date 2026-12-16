@@ -1,0 +1,69 @@
+# IDE & Python caches
+.vscode/
+__pycache__/
+*.py[cod]
+*$py.class
+.ruff_cache/
+.pytest_cache/
+.venv/
+venv/
+
+# Secrets & local credentials (NEVER commit)
+.env
+.env.*
+*access_token*
+*credentials*.json
+kaggle.json
+*.pem
+*.key
+
+# Large local competition assets & runtime caches
+gemma-4-developer-agent/docker/
+gemma-4-developer-agent/embeddings/
+gemma-4-developer-agent/sample_submission/
+gemma-4-developer-agent/sandbox/
+gemma-4-developer-agent/snapshots/
+gemma-4-developer-agent/wheels/
+
+# Heavy local experiments, raw logs, and binary weights
+tmp/
+lora/
+log/
+*.tar.gz
+*.tgz
+
+# Notebook backups & scratch text dumps
+*.bak_*.ipynb
+*.bak.ipynb
+fastapi_*.log
+task_*.jsonl
+trace_fastapi_*.json
+metrics_out.txt
+summary_out.txt
+tools_out.txt
+tmp_agent_display.txt
+*.log
+
+# Personal notes, meeting records, and local reference PDFs/books
+kaggle开会安排/
+kaggle开会纪要/
+10.4kaggle开会笔记.docx
+deepseek对话记录/
+book/
+paper/
+recs/
+docs/superpowers/
+docs/research/
+/tests/
+CACHE-TO-CACHE DIRECT SEMANTIC COMMUNICATION BETWEEN LARGE LANGUAGE MODELS.pdf
+Google-The_Gemma_4_Developer_Agent_Competition_Data_introduction.pdf
+Google-The_Gemma_4_Developer_Agent_Competition_Overiew.pdf
+kaggle.com-st place solution*.pdf
+gemma4_env_versions.zip
+/getting-started-gemma-4-developer-agent.ipynb
+/system.md
+/analyzer.md
+报错.md
+渲染代码输出.txt
+10.15显示出的问题.txt
+多智能体协作工作流SKILL/
